@@ -1,0 +1,17 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<h3>Available Courses</h3>
+<div class="list-group">
+  {% for c in courses %}
+  <div class="list-group-item d-flex justify-content-between align-items-center">
+    <span>{{ c.code }} - {{ c.title }}
+      <small class="text-muted d-block">Professor: {{ c.professor.username }}</small>
+    </span>
+    <form method="post" action="{% url 'enroll' c.pk %}">{% csrf_token %}
+      <button class="btn btn-sm btn-success">Join</button>
+    </form>
+  </div>
+  {% empty %}<p class="text-muted">No more courses to join.</p>
+  {% endfor %}
+</div>
+{% endblock %}

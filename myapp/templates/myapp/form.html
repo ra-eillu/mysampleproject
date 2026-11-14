@@ -1,0 +1,10 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<div class="col-md-6 mx-auto card card-body">
+  <h4>{{ title }}</h4>
+  <form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Save</button>
+  </form>
+</div>
+{% endblock %}

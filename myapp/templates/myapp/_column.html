@@ -1,0 +1,41 @@
+<div class="col-md-4">
+  <div class="card mb-3">
+    <div class="card-header bg-{{ color }} text-white">{{ title }} ({{ tasks|length }})</div>
+    <ul class="list-group list-group-flush">
+      {% for t in tasks %}
+      <li class="list-group-item">
+        <strong>{{ t.title }}</strong>
+        <span class="badge bg-dark">{{ t.get_difficulty_display }}</span>
+
+        {% if t.assignment %}
+          <span class="badge bg-info text-dark">Assigned by {{ t.assignment.created_by.username }}</span>
+          <small class="text-muted d-block">{{ t.course.code }}</small>
+        {% else %}
+          <span class="badge bg-secondary">Personal</span>
+          {% if t.course %}<small class="text-muted d-block">{{ t.course.code }}</small>{% endif %}
+        {% endif %}
+
+        {% if t.description %}<small class="d-block">{{ t.description }}</small>{% endif %}
+        {% if t.due_date %}<small class="d-block">Due: {{ t.due_date }}</small>{% endif %}
+        <small class="d-block">Time spent: {{ t.total_minutes }} min</small>
+
+        <div class="mt-2">
+          {% if t.status != 'done' %}
+            <a href="{% url 'start_timer' t.pk %}" class="btn btn-sm btn-outline-primary">▶ Start</a>
+            <a href="{% url 'stop_timer' t.pk %}" class="btn btn-sm btn-outline-secondary">⏸ Stop</a>
+            <a href="{% url 'complete_task' t.pk %}" class="btn btn-sm btn-outline-success">✔ Done</a>
+          {% endif %}
+
+          {% if not t.assignment %}
+          <form method="post" action="{% url 'delete_task' t.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger">🗑</button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted">Nothing here</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>

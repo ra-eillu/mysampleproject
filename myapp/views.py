@@ -1,0 +1,283 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.utils import timezone
+from .models import Task, TimeEntry, Course, LearningMaterial, Assignment
+from .forms import RegisterForm, TaskForm, MaterialForm, CourseForm, AssignmentForm
+
+from functools import wraps
+from django.db.models import Count, Q
+
+
+def is_professor(user):
+    return hasattr(user, 'profile') and user.profile.role == 'professor'
+
+
+def student_only(view):
+    """Logged-in students only. Professors are sent back to their dashboard."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if is_professor(request.user):
+            messages.error(request, "That page is for students only.")
+            return redirect('dashboard')
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+def professor_only(view):
+    """Logged-in professors only."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not is_professor(request.user):
+            messages.error(request, "That page is for professors only.")
+            return redirect('dashboard')
+        return view(request, *args, **kwargs)
+    return wrapper
+
+def sync_assignments(student):
+    """Make sure the student has a task for every assignment in their courses.
+    Covers students who joined a course (or were added in the admin) after it was assigned."""
+    for a in Assignment.objects.filter(course__students=student):
+        a.give_to(student)
+
+
+@login_required
+def dashboard(request):
+    if is_professor(request.user):
+        courses = request.user.courses_taught.annotate(
+            student_count=Count('students', distinct=True),
+            sharing_count=Count('students', filter=Q(students__profile__share_progress=True), distinct=True),
+            material_count=Count('materials', distinct=True),
+        )
+        return render(request, 'myapp/professor_dashboard.html', {'courses': courses})
+
+    sync_assignments(request.user)
+
+    order = request.GET.get('order', 'hard')
+    sort_field = '-difficulty' if order == 'hard' else 'difficulty'
+    tasks = (Task.objects.filter(student=request.user)
+             .select_related('course', 'assignment__created_by')
+             .order_by(sort_field, 'due_date'))
+    context = {
+        'todo': tasks.filter(status='todo'),
+        'ongoing': tasks.filter(status='ongoing'),
+        'done': tasks.filter(status='done'),
+        'order': order,
+    }
+    return render(request, 'myapp/dashboard.html', context)
+
+
+@student_only
+def start_timer(request, pk):
+    task = get_object_or_404(Task, pk=pk, student=request.user)
+    # stop any other running timer first
+    TimeEntry.objects.filter(task__student=request.user, ended_at__isnull=True)\
+        .update(ended_at=timezone.now())
+    TimeEntry.objects.create(task=task)
+    task.status = 'ongoing'
+    task.save()
+    return redirect('dashboard')
+
+
+@student_only
+def stop_timer(request, pk):
+    task = get_object_or_404(Task, pk=pk, student=request.user)
+    task.sessions.filter(ended_at__isnull=True).update(ended_at=timezone.now())
+    return redirect('dashboard')
+
+
+@student_only
+def complete_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, student=request.user)
+    task.sessions.filter(ended_at__isnull=True).update(ended_at=timezone.now())
+    task.status = 'done'
+    task.completed_at = timezone.now()
+    task.save()
+    return redirect('dashboard')
+
+
+@login_required
+def professor_view(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, professor=request.user)
+    # Privacy: only students who opted in
+    students = course.students.filter(profile__share_progress=True)
+    data = []
+    for s in students:
+        tasks = Task.objects.filter(student=s, course=course)
+        data.append({
+            'student': s,
+            'done': tasks.filter(status='done').count(),
+            'ongoing': tasks.filter(status='ongoing').count(),
+            'todo': tasks.filter(status='todo').count(),
+            'slowest': sorted(tasks, key=lambda t: t.total_minutes(), reverse=True)[:3],
+        })
+    return render(request, 'myapp/professor_view.html', {'course': course, 'data': data})
+
+from django.contrib import messages
+from django.contrib.auth import login
+from django.http import HttpResponseForbidden
+
+
+def register(request):
+    form = RegisterForm(request.POST or None)
+    if request.method == 'POST':
+        print(form.errors)          # temporary
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('dashboard')
+    return render(request, 'registration/register.html', {'form': form})
+
+
+@student_only
+def add_task(request):
+    form = TaskForm(request.POST or None)
+    # only show courses the student is enrolled in
+    form.fields['course'].queryset = request.user.courses_enrolled.all()
+    if request.method == 'POST' and form.is_valid():
+        task = form.save(commit=False)
+        task.student = request.user
+        task.save()
+        return redirect('dashboard')
+    return render(request, 'myapp/form.html', {'form': form, 'title': 'Add Task'})
+
+
+@student_only
+def delete_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, student=request.user)
+    if task.assignment_id:
+        messages.error(request, "Tasks assigned by a professor can't be deleted.")
+    elif request.method == 'POST':
+        task.delete()
+    return redirect('dashboard')
+
+@professor_only
+def course_assignments(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, professor=request.user)
+    sharing = Q(student_tasks__student__profile__share_progress=True)
+    assignments = course.assignments.annotate(
+        assigned=Count('student_tasks', distinct=True),
+        shared=Count('student_tasks', filter=sharing, distinct=True),
+        shared_done=Count('student_tasks', filter=sharing & Q(student_tasks__status='done'), distinct=True),
+    ).order_by('-created_at')
+    return render(request, 'myapp/course_assignments.html',
+                  {'course': course, 'assignments': assignments})
+
+
+@professor_only
+def create_assignment(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, professor=request.user)
+    form = AssignmentForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        a = form.save(commit=False)
+        a.course, a.created_by = course, request.user
+        a.save()
+        a.give_to_all()
+        messages.success(request, f"'{a.title}' was added to {course.students.count()} student(s).")
+        return redirect('course_assignments', course_id=course.pk)
+    return render(request, 'myapp/form.html',
+                  {'form': form, 'title': f'New To-Do for {course.code}'})
+
+
+@professor_only
+def delete_assignment(request, pk):
+    a = get_object_or_404(Assignment, pk=pk, course__professor=request.user)
+    course_id = a.course_id
+    if request.method == 'POST':
+        a.delete()
+        messages.success(request, "To-do removed from all students.")
+    return redirect('course_assignments', course_id=course_id)
+
+@student_only
+def toggle_sharing(request):
+    profile = request.user.profile
+    profile.share_progress = not profile.share_progress
+    profile.save()
+    return redirect('dashboard')
+
+
+@login_required
+def course_list(request):
+    if request.user.profile.role == 'professor':
+        courses = request.user.courses_taught.all()
+    else:
+        courses = request.user.courses_enrolled.all()
+    return render(request, 'myapp/course_list.html', {'courses': courses})
+
+
+@login_required
+def material_list(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    # must be the professor or an enrolled student
+    if request.user != course.professor and not course.students.filter(pk=request.user.pk).exists():
+        return HttpResponseForbidden("You are not part of this course.")
+    can_upload = (request.user == course.professor) or course.allow_student_uploads
+    return render(request, 'myapp/materials.html', {
+        'course': course,
+        'materials': course.materials.select_related('uploaded_by'),
+        'can_upload': can_upload,
+    })
+
+
+@login_required
+def upload_material(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    is_prof = request.user == course.professor
+    is_student = course.students.filter(pk=request.user.pk).exists()
+    if not (is_prof or (is_student and course.allow_student_uploads)):
+        return HttpResponseForbidden("Uploads are not allowed for this course.")
+
+    form = MaterialForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        m = form.save(commit=False)
+        m.course, m.uploaded_by = course, request.user
+        m.save()
+        messages.success(request, "Material uploaded.")
+        return redirect('material_list', course_id=course.pk)
+    return render(request, 'myapp/form.html',
+                  {'form': form, 'title': 'Upload Material', 'multipart': True})
+
+
+@login_required
+def toggle_uploads(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, professor=request.user)
+    course.allow_student_uploads = not course.allow_student_uploads
+    course.save()
+    return redirect('material_list', course_id=course.pk)
+
+
+@student_only
+def browse_courses(request):
+    courses = Course.objects.exclude(students=request.user).select_related('professor')
+    return render(request, 'myapp/browse_courses.html', {'courses': courses})
+
+
+@student_only
+def enroll(request, course_id):
+    if request.method == 'POST' and request.user.profile.role == 'student':
+        course = get_object_or_404(Course, pk=course_id)
+        course.students.add(request.user)
+        messages.success(request, f"You joined {course.code}.")
+    return redirect('course_list')
+
+
+@professor_only
+def create_course(request):
+    form = CourseForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        course = form.save(commit=False)
+        course.professor = request.user
+        course.save()
+        messages.success(request, f"Course {course.code} created.")
+        return redirect('dashboard')
+    return render(request, 'myapp/form.html', {'form': form, 'title': 'Create Course'})
+
+
+@professor_only
+def delete_course(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, professor=request.user)
+    if request.method == 'POST':
+        course.delete()
+        messages.success(request, "Course deleted.")
+    return redirect('dashboard')

@@ -1,0 +1,26 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <h3>{{ course.code }} Materials</h3>
+  <div>
+    {% if can_upload %}<a href="{% url 'upload_material' course.pk %}" class="btn btn-primary btn-sm">Upload</a>{% endif %}
+    {% if user == course.professor %}
+      <a href="{% url 'toggle_uploads' course.pk %}" class="btn btn-outline-secondary btn-sm">
+        Student uploads: {% if course.allow_student_uploads %}ON{% else %}OFF{% endif %}
+      </a>
+    {% endif %}
+  </div>
+</div>
+<table class="table bg-white">
+  <tr><th>Title</th><th>Uploaded by</th><th>Date</th><th></th></tr>
+  {% for m in materials %}
+  <tr>
+    <td>{{ m.title }}<br><small class="text-muted">{{ m.description }}</small></td>
+    <td>{{ m.uploaded_by.username }}</td>
+    <td>{{ m.uploaded_at|date:"M d, Y" }}</td>
+    <td><a href="{{ m.file.url }}" class="btn btn-sm btn-success" download>Download</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">No materials yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

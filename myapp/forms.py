@@ -1,0 +1,56 @@
+from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
+from .models import Profile, Task, LearningMaterial
+from .models import Profile, Task, LearningMaterial, Course, Assignment
+
+
+
+class RegisterForm(UserCreationForm):
+    role = forms.ChoiceField(choices=Profile.ROLE_CHOICES)
+
+    class Meta:
+        model = User
+        fields = ['username', 'email', 'password1', 'password2', 'role']
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        Profile.objects.create(user=user, role=self.cleaned_data['role'])
+        return user
+
+
+class TaskForm(forms.ModelForm):
+    class Meta:
+        model = Task
+        fields = ['title', 'description', 'course', 'difficulty', 'due_date']
+        widgets = {'due_date': forms.DateInput(attrs={'type': 'date'})}
+        labels = {'course': 'Course (optional)'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['course'].required = False
+        self.fields['course'].empty_label = 'Personal task (no course)'
+
+
+class AssignmentForm(forms.ModelForm):
+    class Meta:
+        model = Assignment
+        fields = ['title', 'description', 'difficulty', 'due_date']
+        widgets = {'due_date': forms.DateInput(attrs={'type': 'date'})}
+        
+        
+class MaterialForm(forms.ModelForm):
+    class Meta:
+        model = LearningMaterial
+        fields = ['title', 'description', 'file']
+        
+
+class CourseForm(forms.ModelForm):
+    class Meta:
+        model = Course
+        fields = ['code', 'title', 'allow_student_uploads']
+        labels = {
+            'code': 'Course code (e.g. CS101)',
+            'title': 'Course title',
+            'allow_student_uploads': 'Allow students to upload learning materials',
+        }

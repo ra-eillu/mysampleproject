@@ -1,0 +1,21 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<h3>My Courses</h3>
+{% if user.profile.role == 'student' %}
+  <a href="{% url 'browse_courses' %}" class="btn btn-primary btn-sm mb-3">+ Join a course</a>
+{% endif %}
+<div class="list-group">
+  {% for c in courses %}
+  <div class="list-group-item d-flex justify-content-between">
+    <span>{{ c.code }} - {{ c.title }}</span>
+    <span>
+      <a href="{% url 'material_list' c.pk %}" class="btn btn-sm btn-outline-primary">Materials</a>
+      {% if user == c.professor %}
+        <a href="{% url 'professor_view' c.pk %}" class="btn btn-sm btn-outline-dark">Student Progress</a>
+      {% endif %}
+    </span>
+  </div>
+  {% empty %}<p class="text-muted">No courses yet. Add some in the admin site.</p>
+  {% endfor %}
+</div>
+{% endblock %}
