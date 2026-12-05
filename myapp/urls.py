@@ -22,4 +22,5 @@ urlpatterns = [
     path('course/<int:course_id>/assignments/', views.course_assignments, name='course_assignments'),
     path('course/<int:course_id>/assignments/new/', views.create_assignment, name='create_assignment'),
     path('assignment/<int:pk>/delete/', views.delete_assignment, name='delete_assignment'),
+    path('task/<int:pk>/edit/', views.edit_task, name='edit_task'),
 ]

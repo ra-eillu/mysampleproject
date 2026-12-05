@@ -286,3 +286,18 @@ def delete_course(request, course_id):
         course.delete()
         messages.success(request, "Course deleted.")
     return redirect('dashboard')
+
+@student_only
+def edit_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, student=request.user)
+    if task.assignment_id:
+        messages.error(request, "Tasks assigned by a professor can't be edited.")
+        return redirect('dashboard')
+
+    form = TaskForm(request.POST or None, instance=task)
+    form.fields['course'].queryset = request.user.courses_enrolled.all()
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, "Task updated.")
+        return redirect('dashboard')
+    return render(request, 'myapp/form.html', {'form': form, 'title': 'Edit Task'})

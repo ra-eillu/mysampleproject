@@ -23,14 +23,14 @@ class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
         fields = ['title', 'description', 'course', 'difficulty', 'due_date']
-        widgets = {'due_date': forms.DateInput(attrs={'type': 'date'})}
+        widgets = {'due_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'})}
         labels = {'course': 'Course (optional)'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['course'].required = False
         self.fields['course'].empty_label = 'Personal task (no course)'
-
+        
 
 class AssignmentForm(forms.ModelForm):
     class Meta:

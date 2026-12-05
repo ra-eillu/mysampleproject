@@ -48,9 +48,10 @@
           {% endif %}
 
           {% if not t.assignment %}
-          <form method="post" action="{% url 'delete_task' t.pk %}" class="d-inline">{% csrf_token %}
-            <button class="btn btn-sm btn-outline-danger">&#128465;</button>
-          </form>
+            <a href="{% url 'edit_task' t.pk %}" class="btn btn-sm btn-outline-secondary">&#9998; Edit</a>
+            <form method="post" action="{% url 'delete_task' t.pk %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger">&#128465;</button>
+            </form>
           {% endif %}
         </div>
       </li>
