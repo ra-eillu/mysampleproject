@@ -12,3 +12,7 @@ admin.site.register(Session)
 class LoginRecordAdmin(admin.ModelAdmin):
     list_display = ('user', 'logged_in_at', 'ip_address')
     list_filter = ('user', 'logged_in_at')
+    
+admin.site.site_header = "LearnerTrace Administration"
+admin.site.site_title = "LearnerTrace Admin"
+admin.site.index_title = "Manage LearnerTrace"

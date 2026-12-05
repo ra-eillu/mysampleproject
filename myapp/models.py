@@ -90,7 +90,22 @@ class Task(models.Model):
     def total_minutes(self):
         return sum(s.minutes() for s in self.sessions.all())
 
+    def open_session(self):
+        """The currently running time entry, or None if the timer is stopped."""
+        for s in self.sessions.all():
+            if s.ended_at is None:
+                return s
+        return None
 
+    @property
+    def is_running(self):
+        return self.open_session() is not None
+
+    @property
+    def running_since(self):
+        s = self.open_session()
+        return s.started_at if s else None
+    
     def __str__(self):
         return self.title
 

@@ -56,16 +56,21 @@ def dashboard(request):
 
     order = request.GET.get('order', 'hard')
     sort_field = '-difficulty' if order == 'hard' else 'difficulty'
-    tasks = (Task.objects.filter(student=request.user)
-             .select_related('course', 'assignment__created_by')
-             .order_by(sort_field, 'due_date'))
+    tasks = list(
+        Task.objects.filter(student=request.user)
+        .select_related('course', 'assignment__created_by')
+        .prefetch_related('sessions')
+        .order_by(sort_field, 'due_date')
+    )
     context = {
-        'todo': tasks.filter(status='todo'),
-        'ongoing': tasks.filter(status='ongoing'),
-        'done': tasks.filter(status='done'),
+        'todo': [t for t in tasks if t.status == 'todo'],
+        'ongoing': [t for t in tasks if t.status == 'ongoing'],
+        'done': [t for t in tasks if t.status == 'done'],
+        'running_task': next((t for t in tasks if t.is_running), None),
         'order': order,
     }
     return render(request, 'myapp/dashboard.html', context)
+
 
 
 @student_only
