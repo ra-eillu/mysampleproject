@@ -6,6 +6,9 @@ from .forms import RegisterForm, TaskForm, MaterialForm, CourseForm, AssignmentF
 
 from functools import wraps
 from django.db.models import Count, Q
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
+from .forms import ProfileSettingsForm
 
 
 def is_professor(user):
@@ -301,3 +304,38 @@ def edit_task(request, pk):
         messages.success(request, "Task updated.")
         return redirect('dashboard')
     return render(request, 'myapp/form.html', {'form': form, 'title': 'Edit Task'})
+
+@login_required
+def profile_settings(request):
+    user = request.user
+
+    profile_form = ProfileSettingsForm(instance=user)
+    password_form = PasswordChangeForm(user)
+
+    if request.method == 'POST':
+        form_type = request.POST.get('form_type')
+
+        if form_type == 'profile':
+            profile_form = ProfileSettingsForm(
+                request.POST,
+                instance=user
+            )
+
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, 'Profile updated successfully!')
+                return redirect('profile_settings')
+
+        elif form_type == 'password':
+            password_form = PasswordChangeForm(user, request.POST)
+
+            if password_form.is_valid():
+                updated_user = password_form.save()
+                update_session_auth_hash(request, updated_user)
+                messages.success(request, 'Password changed successfully!')
+                return redirect('profile_settings')
+
+    return render(request, 'myapp/profile_settings.html', {
+        'profile_form': profile_form,
+        'password_form': password_form,
+    })
