@@ -152,7 +152,7 @@ ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '.trycloudflare.com',
 CSRF_TRUSTED_ORIGINS = ['https://*.trycloudflare.com',
                         'https://raeillu.pythonanywhere.com']
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
