@@ -15,8 +15,12 @@
           <small class="text-muted">(due {{ t.due_date|date:"M d" }})</small></div>
       {% empty %}<span class="text-muted">&ndash;</span>{% endfor %}
     </td>
-    <td>{% for t in row.slowest %}{{ t.title }} ({{ t.total_minutes }} min){% if not forloop.last %}, {% endif %}{% endfor %}</td>
-  </tr>
+    <td>
+  {% for t in row.slowest %}
+    {{ t.title }} ({{ t.total_time_display }})
+    {% if not forloop.last %}, {% endif %}
+  {% endfor %}
+</td>
   {% empty %}<tr><td colspan="6" class="text-muted">No students are sharing progress yet.</td></tr>
   {% endfor %}
 </table>
