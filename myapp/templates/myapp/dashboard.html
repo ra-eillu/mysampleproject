@@ -35,7 +35,7 @@
 <div class="row">
   {% include 'myapp/_column.html' with title='To Do' tasks=todo color='secondary' %}
   {% include 'myapp/_column.html' with title='Ongoing' tasks=ongoing color='warning' %}
-  {% include 'myapp/_column.html' with title='Done' tasks=done color='success' %}
+  {% include 'learnertrace/_done_column.html' with tasks=done %}
 </div>
 
 <script>

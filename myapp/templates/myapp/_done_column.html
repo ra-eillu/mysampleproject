@@ -1,0 +1,58 @@
+<div class="col-md-4">
+  <div class="card mb-3">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+      <span>Done ({{ tasks|length }})</span>
+      {% if tasks %}
+      <span>
+        <button type="button" class="btn btn-sm btn-light py-0" onclick="toggleDone(true)">Expand all</button>
+        <button type="button" class="btn btn-sm btn-outline-light py-0" onclick="toggleDone(false)">Collapse all</button>
+      </span>
+      {% endif %}
+    </div>
+
+    <ul class="list-group list-group-flush" style="max-height: 420px; overflow-y: auto;">
+      {% for t in tasks %}
+      <li class="list-group-item py-2">
+        <details class="done-task">
+          <summary style="cursor: pointer;">
+            <span class="text-success">&#10004;</span> <strong>{{ t.title }}</strong>
+          </summary>
+
+          <div class="mt-2 ps-3 small">
+            <div>
+              <span class="badge bg-dark">{{ t.get_difficulty_display }}</span>
+              {% if t.assignment %}
+                <span class="badge bg-info text-dark">Assigned by {{ t.assignment.created_by.username }}</span>
+              {% else %}
+                <span class="badge bg-light text-dark border">Personal</span>
+              {% endif %}
+              {% if t.course %}<span class="text-muted">{{ t.course.code }}</span>{% endif %}
+            </div>
+            {% if t.description %}<div class="mt-1">{{ t.description }}</div>{% endif %}
+            {% if t.due_date %}<div>Due: {{ t.due_date }}</div>{% endif %}
+            {% if t.completed_at %}<div>Completed: {{ t.completed_at|date:"M d, Y, g:i A" }}</div>{% endif %}
+            <div>Total time: {{ t.total_minutes }} min</div>
+
+            {% if not t.assignment %}
+            <div class="mt-2">
+              <a href="{% url 'edit_task' t.pk %}" class="btn btn-sm btn-outline-secondary">&#9998; Edit</a>
+              <form method="post" action="{% url 'delete_task' t.pk %}" class="d-inline">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger">&#128465;</button>
+              </form>
+            </div>
+            {% endif %}
+          </div>
+        </details>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted">Nothing here</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<script>
+  function toggleDone(open) {
+    document.querySelectorAll('details.done-task').forEach(function (d) { d.open = open; });
+  }
+</script>
