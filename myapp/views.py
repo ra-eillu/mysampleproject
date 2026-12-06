@@ -64,7 +64,7 @@ def dashboard(request):
         Task.objects.filter(student=request.user)
         .select_related('course', 'assignment__created_by')
         .prefetch_related('sessions')
-        .order_by(sort_field, 'due_date')
+        .order_by(sort_field, 'due_date', 'due_time')
     )
     context = {
         'todo': [t for t in tasks if t.status == 'todo'],
@@ -144,7 +144,6 @@ from django.http import HttpResponseForbidden
 def register(request):
     form = RegisterForm(request.POST or None)
     if request.method == 'POST':
-        print(form.errors)          # temporary
         if form.is_valid():
             user = form.save()
             login(request, user)
@@ -240,7 +239,7 @@ def material_list(request, course_id):
         materials = materials.filter(Q(status='approved') | Q(uploaded_by=request.user))
     materials = sorted(materials, key=lambda m: m.status != 'pending')   # pending first
 
-    return render(request, 'learnertrace/materials.html', {
+    return render(request, 'myapp/materials.html', {
         'course': course,
         'materials': materials,
         'is_prof': is_prof,
@@ -270,7 +269,7 @@ def upload_material(request, course_id):
             messages.success(request, "Uploaded. It will be shown to the class after your professor approves it.")
         m.save()
         return redirect('material_list', course_id=course.pk)
-    return render(request, 'learnertrace/form.html',
+    return render(request, 'myapp/form.html',
                   {'form': form, 'title': 'Upload Material', 'multipart': True})
 
 

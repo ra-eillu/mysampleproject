@@ -18,22 +18,30 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+# SECURITY: the live site sets DJANGO_SECRET_KEY and DJANGO_DEBUG=0 in the
+# PythonAnywhere WSGI file. The values below are only the local defaults.
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-@(z7tim!!wcj6l=)s5qxh$ce7w!w!o76og)f989u%&c@5i*q_m',
+)
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@(z7tim!!wcj6l=)s5qxh$ce7w!w!o76og)f989u%&c@5i*q_m'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    '.trycloudflare.com',
+    'raeillu.pythonanywhere.com',
+]
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.trycloudflare.com',
+    'https://raeillu.pythonanywhere.com',
+]
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'myapp.apps.MyappConfig',
+    'myapp.apps.MyappConfig',   # first, so our templates override the admin's
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -45,17 +53,6 @@ INSTALLED_APPS = [
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
-
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-
-BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
-HOST = 'smtp.gmail.com'
-PORT = 587
-USE_TLS = True
-HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
-HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = f'LearnerTrace <{HOST_USER}>' if HOST_USER else 'LearnerTrace <noreply@learnertrace.local>'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -122,54 +119,34 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Philippine time, so a deadline of 11:59 PM means 11:59 PM in the Philippines.
+TIME_ZONE = 'Asia/Manila'
 
 USE_I18N = True
 
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Static and media files
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
-
-STATIC_URL = 'static/'
-
-
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
-
-
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'random-words-here.trycloudflare.com']
-CSRF_TRUSTED_ORIGINS = ['https://random-words-here.trycloudflare.com']
-
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'fever-prizes-humidity-jury.trycloudflare.com']
-CSRF_TRUSTED_ORIGINS = ['https://fever-prizes-humidity-jury.trycloudflare.com ']
-
-
-import os
-
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'keep-your-current-local-key-here')
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
-
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '.trycloudflare.com',
-                 'raeillu.pythonanywhere.com']
-CSRF_TRUSTED_ORIGINS = ['https://*.trycloudflare.com',
-                        'https://raeillu.pythonanywhere.com']
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
+# Email (Django 6.1 MAILERS setting)
+# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# With no EMAIL_HOST_USER set, emails (such as password reset links) are
+# printed to the console / server log instead of being sent.
+
 _email_user = os.environ.get('EMAIL_HOST_USER', '')
-DEFAULT_FROM_EMAIL = f'LearnerTrace <{_email_user}>' if _email_user else 'LearnerTrace <noreply@learnertrace.local>'
+DEFAULT_FROM_EMAIL = (
+    f'LearnerTrace <{_email_user}>' if _email_user
+    else 'LearnerTrace <noreply@learnertrace.local>'
+)
 
 if _email_user:
     MAILERS = {

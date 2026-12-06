@@ -16,7 +16,7 @@ Completion is shown only for students who chose to share their progress.</p>
   <tr>
     <td>{{ a.title }}<br><small class="text-muted">{{ a.description }}</small></td>
     <td>{{ a.get_difficulty_display }}</td>
-    <td>{{ a.due_date|default:"-" }}</td>
+    <td>{{ a.due_date|date:"M d, Y"|default:"-" }}{% if a.due_time %}, {{ a.due_time|time:"g:i A" }}{% endif %}</td>
     <td>{{ a.assigned }} student{{ a.assigned|pluralize }}</td>
     <td>{{ a.shared_done }} of {{ a.shared }}</td>
     <td>

@@ -28,7 +28,10 @@
 
         {% if t.course %}<small class="text-muted d-block">{{ t.course.code }}</small>{% endif %}
         {% if t.description %}<small class="d-block">{{ t.description }}</small>{% endif %}
-        {% if t.due_date %}<small class="d-block">Due: {{ t.due_date }}</small>{% endif %}
+        {% if t.due_date %}
+          <small class="d-block">Due: {{ t.due_date|date:"M d, Y" }}{% if t.due_time %}, {{ t.due_time|time:"g:i A" }}{% endif %}
+            {% if t.is_overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}</small>
+        {% endif %}
 
         {% if t.is_running %}
           <small class="d-block text-success fw-semibold">

@@ -37,21 +37,42 @@ class RegisterForm(UserCreationForm):
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ['title', 'description', 'course', 'difficulty', 'due_date']
-        widgets = {'due_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'})}
-        labels = {'course': 'Course (optional)'}
+        fields = ['title', 'description', 'course', 'difficulty', 'due_date', 'due_time']
+        widgets = {
+            'due_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'due_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+        }
+        labels = {'course': 'Course (optional)', 'due_date': 'Deadline date', 'due_time': 'Deadline time'}
+        help_texts = {'due_time': 'Optional, for example 11:59 PM. Leave blank for the end of the day.'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['course'].required = False
         self.fields['course'].empty_label = 'Personal task (no course)'
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('due_time') and not cleaned.get('due_date'):
+            self.add_error('due_date', 'Choose a date for the deadline time.')
+        return cleaned
         
 
 class AssignmentForm(forms.ModelForm):
     class Meta:
         model = Assignment
-        fields = ['title', 'description', 'difficulty', 'due_date']
-        widgets = {'due_date': forms.DateInput(attrs={'type': 'date'})}
+        fields = ['title', 'description', 'difficulty', 'due_date', 'due_time']
+        widgets = {
+            'due_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'due_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+        }
+        labels = {'due_date': 'Deadline date', 'due_time': 'Deadline time'}
+        help_texts = {'due_time': 'Optional, for example 11:59 PM. Leave blank for the end of the day.'}
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('due_time') and not cleaned.get('due_date'):
+            self.add_error('due_date', 'Choose a date for the deadline time.')
+        return cleaned
         
         
 class MaterialForm(forms.ModelForm):
