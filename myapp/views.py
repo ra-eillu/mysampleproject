@@ -9,7 +9,7 @@ from django.db.models import Count, Q
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth import update_session_auth_hash
 from .forms import ProfileSettingsForm
-
+from django.views.decorators.http import require_POST
 
 def is_professor(user):
     return hasattr(user, 'profile') and user.profile.role == 'professor'
@@ -95,14 +95,27 @@ def stop_timer(request, pk):
     return redirect('dashboard')
 
 
+
 @student_only
+@require_POST
 def complete_task(request, pk):
     task = get_object_or_404(Task, pk=pk, student=request.user)
-    task.sessions.filter(ended_at__isnull=True).update(ended_at=timezone.now())
+
+    # Prevent processing an already completed task
+    if task.status == 'done':
+        return redirect('dashboard')
+
+    # Stop any active timer session
+    task.sessions.filter(ended_at__isnull=True).update(
+        ended_at=timezone.now()
+    )
+
     task.status = 'done'
     task.completed_at = timezone.now()
     task.save()
+
     return redirect('dashboard')
+
 
 
 @login_required
