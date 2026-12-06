@@ -52,6 +52,7 @@ def dashboard(request):
             student_count=Count('students', distinct=True),
             sharing_count=Count('students', filter=Q(students__profile__share_progress=True), distinct=True),
             material_count=Count('materials', distinct=True),
+            pending_count=Count('materials', filter=Q(materials__status='pending'), distinct=True),
         )
         return render(request, 'myapp/professor_dashboard.html', {'courses': courses})
 
@@ -230,14 +231,21 @@ def course_list(request):
 @login_required
 def material_list(request, course_id):
     course = get_object_or_404(Course, pk=course_id)
-    # must be the professor or an enrolled student
-    if request.user != course.professor and not course.students.filter(pk=request.user.pk).exists():
+    is_prof = request.user == course.professor
+    if not is_prof and not course.students.filter(pk=request.user.pk).exists():
         return HttpResponseForbidden("You are not part of this course.")
-    can_upload = (request.user == course.professor) or course.allow_student_uploads
-    return render(request, 'myapp/materials.html', {
+
+    materials = course.materials.select_related('uploaded_by').order_by('-uploaded_at')
+    if not is_prof:
+        materials = materials.filter(Q(status='approved') | Q(uploaded_by=request.user))
+    materials = sorted(materials, key=lambda m: m.status != 'pending')   # pending first
+
+    return render(request, 'learnertrace/materials.html', {
         'course': course,
-        'materials': course.materials.select_related('uploaded_by'),
-        'can_upload': can_upload,
+        'materials': materials,
+        'is_prof': is_prof,
+        'can_upload': is_prof or course.allow_student_uploads,
+        'pending_count': course.materials.filter(status='pending').count() if is_prof else 0,
     })
 
 
@@ -253,11 +261,45 @@ def upload_material(request, course_id):
     if request.method == 'POST' and form.is_valid():
         m = form.save(commit=False)
         m.course, m.uploaded_by = course, request.user
+        if is_prof:
+            m.status = 'approved'
+            m.reviewed_by, m.reviewed_at = request.user, timezone.now()
+            messages.success(request, "Material uploaded.")
+        else:
+            m.status = 'pending'
+            messages.success(request, "Uploaded. It will be shown to the class after your professor approves it.")
         m.save()
-        messages.success(request, "Material uploaded.")
         return redirect('material_list', course_id=course.pk)
-    return render(request, 'myapp/form.html',
+    return render(request, 'learnertrace/form.html',
                   {'form': form, 'title': 'Upload Material', 'multipart': True})
+
+
+@professor_only
+def review_material(request, pk):
+    m = get_object_or_404(LearningMaterial, pk=pk, course__professor=request.user)
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action in ('approve', 'reject'):
+            m.status = 'approved' if action == 'approve' else 'rejected'
+            m.reviewed_by, m.reviewed_at = request.user, timezone.now()
+            m.review_note = request.POST.get('note', '').strip()[:300] if action == 'reject' else ''
+            m.save()
+            messages.success(request, f"'{m.title}' was {m.get_status_display().lower()}.")
+    return redirect('material_list', course_id=m.course_id)
+
+
+@login_required
+def delete_material(request, pk):
+    m = get_object_or_404(LearningMaterial, pk=pk)
+    is_prof = request.user == m.course.professor
+    own_unapproved = m.uploaded_by_id == request.user.id and m.status != 'approved'
+    if not (is_prof or own_unapproved):
+        return HttpResponseForbidden("You can't delete this material.")
+    course_id = m.course_id
+    if request.method == 'POST':
+        m.delete()
+        messages.success(request, "Material deleted.")
+    return redirect('material_list', course_id=course_id)
 
 
 @login_required

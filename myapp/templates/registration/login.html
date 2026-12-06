@@ -6,6 +6,7 @@
     {{ form.as_p }}
     <button class="btn btn-primary">Login</button>
     <a href="{% url 'register' %}" class="ms-2">Create account</a>
+    <a href="{% url 'password_reset' %}" class="d-block mt-3">Forgot your password?</a>
   </form>
 </div>
 {% endblock %}

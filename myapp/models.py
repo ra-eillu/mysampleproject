@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
+from datetime import datetime, time
 
 
 
@@ -42,6 +43,7 @@ class Assignment(models.Model):
     description = models.TextField(blank=True)
     difficulty = models.IntegerField(choices=DIFFICULTY_CHOICES, default=2)
     due_date = models.DateField(null=True, blank=True)
+    due_time = models.TimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 
@@ -56,6 +58,7 @@ class Assignment(models.Model):
                 'description': self.description,
                 'difficulty': self.difficulty,
                 'due_date': self.due_date,
+                'due_time': self.due_time,
             },
         )
         return task
@@ -83,8 +86,19 @@ class Task(models.Model):
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='todo')
     difficulty = models.IntegerField(choices=DIFFICULTY_CHOICES, default=2)
     due_date = models.DateField(null=True, blank=True)
+    due_time = models.TimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def due_at(self):
+        if not self.due_date:
+            return None
+        return timezone.make_aware(datetime.combine(self.due_date, self.due_time or time(23, 59, 59)))
+
+    @property
+    def is_overdue(self):
+        return bool(self.due_at and self.status != 'done' and timezone.now() > self.due_at)
 
 
     def total_minutes(self):
@@ -133,7 +147,13 @@ class LearningMaterial(models.Model):
     description = models.TextField(blank=True)
     file = models.FileField(upload_to='materials/')
     uploaded_at = models.DateTimeField(auto_now_add=True)
-
+    
+    STATUS_CHOICES = [('pending', 'Pending review'), ('approved', 'Approved'), ('rejected', 'Rejected')]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='approved')
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name='reviewed_materials')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.CharField(max_length=300, blank=True)
 
     def __str__(self):
         return self.title

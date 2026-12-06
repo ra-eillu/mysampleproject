@@ -24,4 +24,6 @@ urlpatterns = [
     path('assignment/<int:pk>/delete/', views.delete_assignment, name='delete_assignment'),
     path('task/<int:pk>/edit/', views.edit_task, name='edit_task'),
     path('profile-settings/', views.profile_settings, name='profile_settings'),
+    path('material/<int:pk>/review/', views.review_material, name='review_material'),
+    path('material/<int:pk>/delete/', views.delete_material, name='delete_material'),
 ]
