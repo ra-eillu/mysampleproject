@@ -47,6 +47,16 @@ class Assignment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+    @property
+    def due_at(self):
+        if not self.due_date:
+            return None
+        return timezone.make_aware(datetime.combine(self.due_date, self.due_time or time(23, 59, 59)))
+
+    @property
+    def is_past_due(self):
+        return bool(self.due_at and timezone.now() > self.due_at)
+
     def give_to(self, student):
         """Create this student's copy of the task if they don't have one yet."""
         task, created = Task.objects.get_or_create(
@@ -100,6 +110,12 @@ class Task(models.Model):
     def is_overdue(self):
         return bool(self.due_at and self.status != 'done' and timezone.now() > self.due_at)
 
+
+    @property
+    def was_completed_late(self):
+        """Done, but finished after the deadline. Still shown as overdue in the Done list."""
+        return bool(self.status == 'done' and self.due_at and self.completed_at
+                    and self.completed_at > self.due_at)
 
     def total_minutes(self):
         return sum(s.minutes() for s in self.sessions.all())
