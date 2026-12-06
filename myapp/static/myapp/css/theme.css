@@ -1,0 +1,356 @@
+/* ==========================================================================
+   LearnerTrace theme
+   A quiet, paper-and-ink study-tracker look: a mossy green for momentum,
+   an amber highlighter accent for things in progress, and a serif/sans
+   pairing that reads like a course planner rather than generic SaaS.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --ink:          #1E2A26;
+  --paper:        #EEF1EC;
+  --card:         #FFFFFF;
+
+  --moss:         #2F5748;
+  --moss-dark:    #203B31;
+  --moss-light:   #6E9484;
+  --moss-bg:      rgba(47, 87, 72, .10);
+
+  --gold:         #B4812A;
+  --gold-bg:      rgba(180, 129, 42, .14);
+
+  --clay:         #A8532F;
+  --clay-bg:      rgba(168, 83, 47, .12);
+
+  --slate:        #5B6762;
+  --slate-bg:     rgba(91, 103, 98, .12);
+
+  --line:         #DCE1DA;
+  --text:         #26302B;
+  --text-muted:   #67726C;
+
+  --radius-lg:    14px;
+  --radius:       8px;
+  --radius-sm:    5px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  background: var(--paper);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+}
+
+h1, h2, h3, h4, h5, .brand-font {
+  font-family: 'Spectral', Georgia, serif;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+h3 { font-size: 1.45rem; }
+h4 { font-size: 1.15rem; }
+
+a { color: var(--moss-dark); }
+a:hover { color: var(--moss); }
+
+::selection { background: var(--gold-bg); }
+
+:focus-visible {
+  outline: 2px solid var(--moss);
+  outline-offset: 2px;
+}
+
+/* ---------- App shell: fixed sidebar + content ---------- */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  align-items: stretch;
+}
+
+.sidebar {
+  flex: 0 0 232px;
+  background: var(--moss-dark);
+  color: #E7ECE6;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar-brand {
+  font-family: 'Spectral', serif;
+  font-weight: 600;
+  font-size: 1.3rem;
+  color: #fff;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+  padding-left: 4px;
+}
+.sidebar-brand:hover { color: #fff; }
+.sidebar-brand .mark {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  display: inline-block;
+}
+
+.sidebar-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+
+.sidebar-nav a {
+  color: #CBD6CE;
+  text-decoration: none;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: .95rem;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+.sidebar-nav a.active {
+  background: rgba(255,255,255,.08);
+  border-left-color: var(--gold);
+  color: #fff;
+  font-weight: 500;
+}
+
+.sidebar-user {
+  border-top: 1px solid rgba(255,255,255,.12);
+  padding-top: 14px;
+  margin-top: 14px;
+  font-size: .85rem;
+}
+.sidebar-user .who {
+  color: #fff;
+  margin-bottom: 8px;
+  word-break: break-word;
+}
+.sidebar-user .role {
+  display: inline-block;
+  font-size: .72rem;
+  color: #CBD6CE;
+  margin-bottom: 8px;
+}
+.sidebar-user form button {
+  width: 100%;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.25);
+  color: #E7ECE6;
+  font-size: .82rem;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+}
+.sidebar-user form button:hover { background: rgba(255,255,255,.08); }
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 32px 40px 56px;
+  max-width: 1100px;
+}
+
+@media (max-width: 860px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { position: relative; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+  .sidebar-brand { margin-bottom: 0; }
+  .sidebar-nav { flex-direction: row; flex-wrap: wrap; flex: auto; }
+  .sidebar-user { border-top: none; margin-top: 0; padding-top: 0; display: flex; align-items: center; gap: 10px; }
+  .sidebar-user .who, .sidebar-user .role { margin-bottom: 0; }
+  .sidebar-user form { width: auto; }
+  .sidebar-user form button { width: auto; }
+  .main { padding: 24px 18px 48px; }
+}
+
+/* ---------- Alerts ---------- */
+
+.alert {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: .92rem;
+}
+.alert-success { border-color: rgba(47,87,72,.25); background: var(--moss-bg); color: var(--moss-dark); }
+.alert-danger  { border-color: rgba(168,83,47,.3); background: var(--clay-bg); color: var(--clay); }
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-size: .86rem;
+  padding: 6px 13px;
+  border-width: 1px;
+}
+.btn-primary, .btn-success {
+  background: var(--moss); border-color: var(--moss); color: #fff;
+}
+.btn-primary:hover, .btn-success:hover { background: var(--moss-dark); border-color: var(--moss-dark); color: #fff; }
+
+.btn-dark { background: var(--ink); border-color: var(--ink); }
+.btn-dark:hover { background: #10211c; border-color: #10211c; }
+
+.btn-danger { background: var(--clay); border-color: var(--clay); }
+.btn-danger:hover { background: #8a4226; border-color: #8a4226; }
+
+.btn-outline-primary, .btn-outline-dark, .btn-outline-success {
+  color: var(--moss-dark); border-color: var(--moss-light); background: transparent;
+}
+.btn-outline-primary:hover, .btn-outline-dark:hover, .btn-outline-success:hover {
+  background: var(--moss); border-color: var(--moss); color: #fff;
+}
+
+.btn-outline-secondary {
+  color: var(--text-muted); border-color: var(--line); background: transparent;
+}
+.btn-outline-secondary:hover { background: var(--slate); border-color: var(--slate); color: #fff; }
+
+.btn-outline-danger { color: var(--clay); border-color: rgba(168,83,47,.4); background: transparent; }
+.btn-outline-danger:hover { background: var(--clay); border-color: var(--clay); color: #fff; }
+
+.btn-group .btn.btn-dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn-group .btn.btn-outline-dark { color: var(--ink); border-color: var(--line); }
+
+/* ---------- Cards, list groups ---------- */
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: none;
+}
+.card-header {
+  border-bottom: 1px solid var(--line);
+  font-family: 'Spectral', serif;
+  font-weight: 600;
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+
+.list-group-item {
+  border-color: var(--line);
+  background: var(--card);
+}
+
+/* ---------- Tables ---------- */
+
+.table {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  --bs-table-bg: transparent;
+}
+.table > :not(caption) > * > * { padding: .65rem .85rem; }
+.table tr:first-child th, .table tr:first-child td:first-child {
+  font-family: 'Spectral', serif;
+}
+.table th {
+  background: var(--moss-dark);
+  color: #fff;
+  font-weight: 500;
+  font-size: .82rem;
+  border: none;
+}
+.table td { border-color: var(--line); vertical-align: middle; }
+
+/* ---------- Badges (status pills) ---------- */
+
+.badge {
+  font-weight: 500;
+  font-size: .72rem;
+  border-radius: 999px;
+  padding: .35em .65em;
+}
+.badge.bg-secondary { background: var(--slate-bg) !important; color: var(--slate) !important; }
+.badge.bg-warning   { background: var(--gold-bg) !important; color: var(--gold) !important; }
+.badge.bg-success   { background: var(--moss-bg) !important; color: var(--moss-dark) !important; }
+.badge.bg-info      { background: rgba(91,103,98,.08) !important; color: var(--text-muted) !important; }
+.badge.bg-dark      { background: var(--ink) !important; color: #fff !important; }
+.badge.bg-light     { background: #fff !important; color: var(--text-muted) !important; border-color: var(--line) !important; }
+
+/* ---------- Kanban columns (dashboard) ---------- */
+
+.kanban-col .card-header {
+  border-top: 3px solid var(--slate);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.kanban-col.col-todo    .card-header { border-top-color: var(--slate); }
+.kanban-col.col-ongoing .card-header { border-top-color: var(--gold); }
+.kanban-col.col-done    .card-header { border-top-color: var(--moss); }
+
+.task-item { border-left: 3px solid transparent !important; }
+.task-item.is-running { border-left-color: var(--moss) !important; background: var(--moss-bg) !important; }
+.task-item.is-paused  { border-left-color: var(--gold) !important; }
+
+.pulse-dot { animation: pulse 1.2s infinite; }
+@keyframes pulse { 0% {opacity: 1;} 50% {opacity: .35;} 100% {opacity: 1;} }
+
+/* ---------- Auth pages ---------- */
+
+.auth-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  padding: 24px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 32px 30px;
+}
+.auth-card .mark {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--gold); display: inline-block; margin-right: 8px;
+}
+.auth-card h4 { margin-bottom: 4px; }
+.auth-card .sub { color: var(--text-muted); font-size: .88rem; margin-bottom: 20px; }
+.auth-card .switch { font-size: .88rem; margin-top: 14px; display: block; }
+
+/* ---------- Forms (Django .as_p output) ---------- */
+
+form p { margin-bottom: 14px; }
+form label {
+  display: block;
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+form input[type=text], form input[type=password], form input[type=email],
+form input[type=number], form input[type=date], form input[type=file],
+form select, form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: .9rem;
+  background: #fff;
+  color: var(--text);
+}
+form input:focus, form select:focus, form textarea:focus {
+  border-color: var(--moss-light);
+}
+form .helptext { color: var(--text-muted); font-size: .78rem; }
+form ul.errorlist {
+  color: var(--clay);
+  font-size: .82rem;
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+}
+
+.text-muted { color: var(--text-muted) !important; }
