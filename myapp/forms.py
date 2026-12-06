@@ -1,8 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-from .models import Profile, Task, LearningMaterial
 from .models import Profile, Task, LearningMaterial, Course, Assignment
+
 
 
 
@@ -14,8 +14,15 @@ class RegisterForm(UserCreationForm):
         fields = ['username', 'email', 'password1', 'password2', 'role']
 
     def save(self, commit=True):
-        user = super().save(commit=commit)
-        Profile.objects.create(user=user, role=self.cleaned_data['role'])
+        user = super().save(commit=False)
+
+        # Pass the selected role to the profile creation signal
+        user._profile_role = self.cleaned_data['role']
+
+        if commit:
+            user.save()
+            self.save_m2m()
+
         return user
 
 
@@ -53,4 +60,16 @@ class CourseForm(forms.ModelForm):
             'code': 'Course code (e.g. CS101)',
             'title': 'Course title',
             'allow_student_uploads': 'Allow students to upload learning materials',
+        }
+
+class ProfileSettingsForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'email']
+
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
         }
