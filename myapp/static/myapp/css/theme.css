@@ -424,30 +424,44 @@ form ul.errorlist {
   html.sidebar-collapsed .main { max-width: none; }
 }
 
-/* Phones: the sidebar becomes a compact top bar that can be hidden with the toggle */
+/* Phones: the sidebar becomes a top bar with labelled tabs; the toggle hides it */
 @media (max-width: 860px) {
   .sidebar {
     flex: 0 0 auto;          /* the 232px basis became a fixed HEIGHT when stacked, cutting content off */
     overflow: visible;
     padding: 12px 14px;
-    gap: 8px 12px;
-    justify-content: space-between;
+    gap: 10px 12px;
   }
-  .sidebar-head { margin-bottom: 0; gap: 10px; }
-  .sidebar-toggle svg { transform: rotate(90deg); }   /* points up = hide the bar */
-  .sidebar-nav { flex: 1 1 auto; justify-content: center; gap: 6px; }
-  .sidebar-nav a { padding: 8px 12px; border-left: 0; border-bottom: 3px solid transparent; }
-  .sidebar-nav a.active { border-bottom-color: var(--gold); }
-  .sidebar .label,
+
+  /* row 1: logo + toggle on the left, Log out on the right */
+  .sidebar-head { order: 1; flex: 1 1 auto; margin-bottom: 0; gap: 10px; }
+  .sidebar-user { order: 2; }
   .sidebar-user .role,
   .sidebar-user .who { display: none; }
-  .sidebar-user form button { padding: 8px 12px; }
+  .sidebar-user form button { padding: 7px 12px; }
+  .sidebar-toggle svg { transform: rotate(90deg); }   /* points up = hide the bar */
+
+  /* row 2: icon + name tabs, side by side across the full width */
+  .sidebar-nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
+  .sidebar-nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: .74rem;
+    line-height: 1.15;
+    text-align: center;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    white-space: normal;
+  }
+  .sidebar-nav a.active { border-bottom-color: var(--gold); }
 
   /* Minimized: only the logo and the toggle stay, leaving the whole screen for the page */
   html.sidebar-collapsed .sidebar-nav,
   html.sidebar-collapsed .sidebar-user { display: none; }
-  html.sidebar-collapsed .sidebar-brand .label { display: inline; }
-  html.sidebar-collapsed .sidebar-head { flex: 1; justify-content: space-between; }
   html.sidebar-collapsed .sidebar-toggle svg { transform: rotate(-90deg); }   /* points down = show the bar */
 }
 
