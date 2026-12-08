@@ -4,7 +4,11 @@ from django.utils import timezone
 from datetime import datetime, time
 
 
-
+def format_hms(total_seconds):
+    """Format seconds as '1 hrs : 5 mins : 30 secs'."""
+    h, rem = divmod(int(total_seconds), 3600)
+    m, s = divmod(rem, 60)
+    return f"{h} hrs : {m} mins : {s} secs"
 
 class Profile(models.Model):
     ROLE_CHOICES = [('student', 'Student'), ('professor', 'Professor')]
@@ -45,6 +49,17 @@ class Assignment(models.Model):
     due_date = models.DateField(null=True, blank=True)
     due_time = models.TimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+    @property
+    def due_at(self):
+        if not self.due_date:
+            return None
+        return timezone.make_aware(datetime.combine(self.due_date, self.due_time or time(23, 59, 59)))
+
+    @property
+    def is_past_due(self):
+        return bool(self.due_at and timezone.now() > self.due_at)
 
 
     def give_to(self, student):
@@ -104,6 +119,24 @@ class Task(models.Model):
     def total_minutes(self):
         return sum(s.minutes() for s in self.sessions.all())
 
+
+    @property
+    def was_completed_late(self):
+        """Done, but finished after the deadline."""
+        return bool(self.status == 'done' and self.due_at and self.completed_at
+                    and self.completed_at > self.due_at)
+
+    def total_seconds(self):
+        return sum(s.seconds() for s in self.sessions.all())
+
+    def closed_seconds(self):
+        """Seconds from finished sessions only (the running timer is added live in the browser)."""
+        return sum(s.seconds() for s in self.sessions.all() if s.ended_at)
+
+    def total_time_display(self):
+        return format_hms(self.total_seconds())
+    
+
     def open_session(self):
         """The currently running time entry, or None if the timer is stopped."""
         for s in self.sessions.all():
@@ -136,6 +169,11 @@ class TimeEntry(models.Model):
     def minutes(self):
         end = self.ended_at or timezone.now()
         return round((end - self.started_at).total_seconds() / 60, 1)
+    
+    
+    def seconds(self):
+        end = self.ended_at or timezone.now()
+        return max(0, int((end - self.started_at).total_seconds()))
 
 
 

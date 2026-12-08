@@ -40,11 +40,20 @@
 
 <script>
   function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtTotal(s) {
+    return Math.floor(s / 3600) + ' hrs : ' + Math.floor((s % 3600) / 60) + ' mins : ' + (s % 60) + ' secs';
+  }
   function tick() {
     document.querySelectorAll('.live-timer').forEach(function (el) {
       var start = new Date(el.dataset.start);
       var s = Math.max(0, Math.floor((Date.now() - start.getTime()) / 1000));
       el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+    });
+    document.querySelectorAll('.total-timer').forEach(function (el) {
+      if (!el.dataset.start) return;   // paused or not started: keep the server value
+      var base = parseInt(el.dataset.base, 10) || 0;
+      var extra = Math.max(0, Math.floor((Date.now() - new Date(el.dataset.start).getTime()) / 1000));
+      el.textContent = fmtTotal(base + extra);
     });
   }
   tick();
