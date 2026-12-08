@@ -24,6 +24,10 @@
           {% else %}
             <span class="badge bg-light text-dark border">Personal</span>
           {% endif %}
+
+          {% if t.is_overdue %}
+            <span class="badge bg-danger">&#9888; Overdue</span>
+          {% endif %}
         </div>
 
         {% if t.course %}<small class="text-muted d-block">{{ t.course.code }}</small>{% endif %}
