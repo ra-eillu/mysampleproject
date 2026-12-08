@@ -1,8 +1,16 @@
+
 {% extends 'myapp/base.html' %}
 {% block content %}
 <style>
-  @keyframes pulse { 0% {opacity: 1;} 50% {opacity: .3;} 100% {opacity: 1;} }
-  .pulse-dot { animation: pulse 1.2s infinite; }
+  @keyframes pulse {
+    0% {opacity: 1;}
+    50% {opacity: .3;}
+    100% {opacity: 1;}
+  }
+
+  .pulse-dot {
+    animation: pulse 1.2s infinite;
+  }
 </style>
 
 {% if running_task %}
@@ -10,23 +18,45 @@
   <span>
     <span class="pulse-dot">&#9679;</span> Timer running:
     <strong>{{ running_task.title }}</strong>
-    (<span class="live-timer" data-start="{{ running_task.running_since|date:'c' }}">00:00:00</span>)
+    (<span class="live-timer"
+           data-start="{{ running_task.running_since|date:'c' }}"
+           data-checkin-base="{{ running_task.checkin_seconds }}"
+           data-task-id="{{ running_task.pk }}">00:00:00</span>)
   </span>
-  <a href="{% url 'stop_timer' running_task.pk %}" class="btn btn-sm btn-danger">&#9209; Stop</a>
+
+  <form method="POST" action="{% url 'stop_timer' running_task.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-danger">&#9209; Stop</button>
+  </form>
 </div>
+
+<form id="hourlyReminderTrigger"
+      method="POST"
+      action="{% url 'trigger_reminder' running_task.pk %}"
+      class="d-none">
+  {% csrf_token %}
+</form>
 {% endif %}
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h3 class="mb-0">My Progress</h3>
-  <div class="d-flex flex-wrap align-items-center gap-2">
-    <div class="btn-group">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>My Progress</h3>
+
+  <div>
+    <div class="btn-group me-2">
       <a href="?order=hard" class="btn btn-sm {% if order == 'hard' %}btn-dark{% else %}btn-outline-dark{% endif %}">Hardest first</a>
       <a href="?order=easy" class="btn btn-sm {% if order == 'easy' %}btn-dark{% else %}btn-outline-dark{% endif %}">Easiest first</a>
     </div>
+
     <a href="{% url 'add_task' %}" class="btn btn-primary btn-sm">+ Add Task</a>
-    <form method="post" action="{% url 'toggle_sharing' %}" class="d-inline">{% csrf_token %}
+
+    <form method="post" action="{% url 'toggle_sharing' %}" class="d-inline">
+      {% csrf_token %}
       <button class="btn btn-sm btn-outline-secondary">
-        {% if user.profile.share_progress %}Sharing with professors: ON{% else %}Sharing with professors: OFF{% endif %}
+        {% if user.profile.share_progress %}
+          Sharing with professors: ON
+        {% else %}
+          Sharing with professors: OFF
+        {% endif %}
       </button>
     </form>
   </div>
@@ -38,25 +68,233 @@
   {% include 'myapp/_done_column.html' with tasks=done %}
 </div>
 
+{% if pending_reminder %}
+<div class="modal fade"
+     id="hourlyReminderModal"
+     tabindex="-1"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false"
+     aria-labelledby="hourlyReminderTitle"
+     aria-hidden="true">
+
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="hourlyReminderTitle">
+          Study Time Check-in
+        </h5>
+      </div>
+
+      <div class="modal-body text-center">
+        <h5 class="mb-3">You've been studying for one hour!</h5>
+
+        <p>
+          Are you still working on
+          <strong>{{ pending_reminder.title }}</strong>?
+        </p>
+
+        <p class="text-muted mb-0">
+          Your timer is currently paused. Please choose an option to continue.
+        </p>
+      </div>
+
+      <div class="modal-footer justify-content-center">
+
+        <form method="POST" action="{% url 'respond_to_reminder' pending_reminder.pk %}">
+          {% csrf_token %}
+          <button type="submit"
+                  name="response"
+                  value="yes"
+                  class="btn btn-success">
+            Yes, I'm still working
+          </button>
+        </form>
+
+        <form method="POST" action="{% url 'respond_to_reminder' pending_reminder.pk %}">
+          {% csrf_token %}
+          <button type="submit"
+                  name="response"
+                  value="no"
+                  class="btn btn-secondary">
+            No, continue later
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <script>
-  function pad(n) { return String(n).padStart(2, '0'); }
-  function fmtTotal(s) {
-    return Math.floor(s / 3600) + ' hrs : ' + Math.floor((s % 3600) / 60) + ' mins : ' + (s % 60) + ' secs';
+  function pad(n) {
+    return String(n).padStart(2, '0');
   }
+
+  function fmtTotal(s) {
+    return Math.floor(s / 3600) + ' hrs : ' +
+           Math.floor((s % 3600) / 60) + ' mins : ' +
+           (s % 60) + ' secs';
+  }
+
+  var reminderTriggered = false;
+
   function tick() {
     document.querySelectorAll('.live-timer').forEach(function (el) {
       var start = new Date(el.dataset.start);
-      var s = Math.max(0, Math.floor((Date.now() - start.getTime()) / 1000));
-      el.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+
+      var elapsed = Math.max(
+        0,
+        Math.floor((Date.now() - start.getTime()) / 1000)
+      );
+
+      el.textContent =
+        pad(Math.floor(elapsed / 3600)) + ':' +
+        pad(Math.floor((elapsed % 3600) / 60)) + ':' +
+        pad(elapsed % 60);
+
+      var accumulated = parseInt(el.dataset.checkinBase, 10) || 0;
+
+      if (accumulated + elapsed >= 3600 && !reminderTriggered) {
+        var triggerForm = document.getElementById('hourlyReminderTrigger');
+
+        if (triggerForm) {
+          reminderTriggered = true;
+          triggerForm.submit();
+        }
+      }
     });
+
     document.querySelectorAll('.total-timer').forEach(function (el) {
-      if (!el.dataset.start) return;   // paused or not started: keep the server value
+      if (!el.dataset.start) return;
+
       var base = parseInt(el.dataset.base, 10) || 0;
-      var extra = Math.max(0, Math.floor((Date.now() - new Date(el.dataset.start).getTime()) / 1000));
+
+      var extra = Math.max(
+        0,
+        Math.floor((Date.now() - new Date(el.dataset.start).getTime()) / 1000)
+      );
+
       el.textContent = fmtTotal(base + extra);
     });
   }
+  
+  // Sound effects using the Web Audio API
+  function playActionSound(type) {
+    var AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    var context = new AudioContextClass();
+
+    var sounds = {
+      start: [523.25, 783.99],
+      done: [1567.98, 2093],
+      reminder: [880, 1174.66, 1567.98]
+    };
+
+    var notes = sounds[type];
+
+    if (!notes) {
+      context.close();
+      return;
+    }
+
+    notes.forEach(function (frequency, index) {
+      var oscillator = context.createOscillator();
+      var gain = context.createGain();
+
+      var startTime = context.currentTime + index * 0.18;
+      var endTime = startTime + 0.15;
+
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(endTime);
+    });
+
+    setTimeout(function () {
+      context.close();
+    }, 700);
+  }
+
+  // Play a sound when starting a timer.
+  document.querySelectorAll('.timer-start-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (form.dataset.soundPlaying === '1') return;
+
+      event.preventDefault();
+      form.dataset.soundPlaying = '1';
+
+      playActionSound('start');
+
+      setTimeout(function () {
+        form.submit();
+      }, 350);
+    });
+  });
+
+  // Play a sound when completing a task.
+  document.querySelectorAll('.timer-done-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (form.dataset.soundPlaying === '1') return;
+
+      event.preventDefault();
+      form.dataset.soundPlaying = '1';
+
+      playActionSound('done');
+
+      setTimeout(function () {
+        form.submit();
+      }, 350);
+    });
+  });
+
   tick();
   setInterval(tick, 1000);
+
+  // Wait until Bootstrap's JavaScript bundle has loaded.
+  document.addEventListener('DOMContentLoaded', function () {
+        // Play sound after a task is successfully created.
+    try {
+      if (sessionStorage.getItem('playTaskCreatedSound') === '1') {
+        sessionStorage.removeItem('playTaskCreatedSound');
+        playActionSound('start');
+    }
+  } catch (error) {}
+    var modalElement = document.getElementById('hourlyReminderModal');
+
+    if (modalElement && window.bootstrap) {
+      var reminderModal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+      try {
+        var reminderKey =
+          'hourly-reminder-' +
+          modalElement.querySelector('form').action +
+          '-' +
+          '{{ pending_reminder.reminder_pending_at|date:"U" }}';
+
+        if (localStorage.getItem(reminderKey) !== 'played') {
+          playActionSound('reminder');
+          localStorage.setItem(reminderKey, 'played');
+        }
+      } catch (error) {
+        playActionSound('reminder');
+      }
+
+      reminderModal.show();
+    }
+  });
 </script>
+
 {% endblock %}
