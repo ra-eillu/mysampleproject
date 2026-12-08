@@ -355,56 +355,79 @@ form ul.errorlist {
 
 .text-muted { color: var(--text-muted) !important; }
 
-/* ---------- Collapsible sidebar ---------- */
+/* ---------- Collapsible sidebar (minimizes to an icon rail) ---------- */
 
 .sidebar {
   overflow: hidden;
-  transition: flex-basis .22s ease, padding .22s ease, opacity .15s ease;
+  transition: flex-basis .22s ease, padding .22s ease;
 }
-.sidebar > * { min-width: 196px; }   /* keep contents from squashing while it slides */
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.sidebar-head .sidebar-brand { margin-bottom: 0; white-space: nowrap; }
+
+.sidebar .icon {
+  width: 20px; height: 20px; flex: 0 0 20px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 
 .sidebar-toggle {
-  position: fixed;
-  top: 18px;
-  left: 188px;                       /* sits inside the open sidebar, beside the brand */
-  z-index: 1030;
-  width: 34px; height: 34px;
+  flex: 0 0 auto;
+  width: 32px; height: 32px;
   display: flex; align-items: center; justify-content: center;
   background: rgba(255,255,255,.08);
   border: 1px solid rgba(255,255,255,.22);
   border-radius: var(--radius-sm);
+  color: #E7ECE6;
   cursor: pointer;
   padding: 0;
-  transition: left .22s ease, background .15s ease, border-color .15s ease;
 }
 .sidebar-toggle:hover { background: rgba(255,255,255,.16); }
-.sidebar-toggle .bars { display: flex; flex-direction: column; gap: 4px; }
-.sidebar-toggle .bars i { display: block; width: 16px; height: 2px; border-radius: 2px; background: #E7ECE6; }
+.sidebar-toggle svg { transition: transform .22s ease; }
 
-/* collapsed: the sidebar disappears and the toggle becomes a dark tab in the corner */
-html.sidebar-collapsed .sidebar {
-  flex-basis: 0;
-  padding-left: 0;
-  padding-right: 0;
-  opacity: 0;
-  pointer-events: none;
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
 }
-html.sidebar-collapsed .sidebar-toggle {
-  left: 14px;
-  background: var(--moss-dark);
-  border-color: var(--moss-dark);
+.sidebar-user form button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
 }
-html.sidebar-collapsed .sidebar-toggle:hover { background: var(--moss); }
-html.sidebar-collapsed .main { padding-top: 64px; max-width: none; }
 
+/* Minimized: a slim rail where every item is an icon button */
+@media (min-width: 861px) {
+  html.sidebar-collapsed .sidebar { flex-basis: 68px; padding-left: 10px; padding-right: 10px; }
+
+  html.sidebar-collapsed .sidebar .label,
+  html.sidebar-collapsed .sidebar-user .role,
+  html.sidebar-collapsed .sidebar-user .who { display: none; }
+
+  html.sidebar-collapsed .sidebar-head { flex-direction: column; gap: 14px; }
+  html.sidebar-collapsed .sidebar-brand { padding-left: 0; }
+  html.sidebar-collapsed .sidebar-toggle svg { transform: rotate(180deg); }
+
+  html.sidebar-collapsed .sidebar-nav a { justify-content: center; padding: 10px 0; }
+  html.sidebar-collapsed .sidebar-user form button { padding: 8px 0; }
+
+  html.sidebar-collapsed .main { max-width: none; }
+}
+
+/* On phones the menu is already compact, so there is no toggle */
 @media (max-width: 860px) {
-  .sidebar > * { min-width: 0; }
-  .sidebar { padding-right: 58px; }          /* room for the toggle */
-  .sidebar-toggle { left: auto; right: 14px; }
-  html.sidebar-collapsed .sidebar { display: none; }
-  html.sidebar-collapsed .sidebar-toggle { left: 14px; right: auto; }
+  .sidebar-toggle { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar, .sidebar-toggle { transition: none; }
+  .sidebar, .sidebar-toggle svg { transition: none; }
 }
