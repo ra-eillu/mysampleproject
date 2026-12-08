@@ -24,46 +24,53 @@
 
 <div class="app-shell">
 
+    <aside class="sidebar" id="appSidebar">
     <aside class="sidebar" id="sidebar">
 
-        <a class="sidebar-brand" href="{% url 'dashboard' %}">
-            <span class="mark"></span>LearnerTrace
-        </a>
+        <div class="sidebar-top">
+            <a class="sidebar-brand" href="{% url 'dashboard' %}">
+                <span class="mark"></span><span class="label">LearnerTrace</span>
+            </a>
+            <button type="button" id="sidebarToggle" class="sidebar-toggle"
+                    aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+                &#171;
+            </button>
+        </div>
 
         <nav class="sidebar-nav">
 
             {% if user.profile.role == 'professor' %}
-                <a href="{% url 'dashboard' %}"
+                <a href="{% url 'dashboard' %}" title="Dashboard"
                    class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                    Dashboard
+                    <span class="icon">&#128202;</span><span class="label">Dashboard</span>
                 </a>
             {% else %}
-                <a href="{% url 'dashboard' %}"
+                <a href="{% url 'dashboard' %}" title="My tasks"
                    class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                    My tasks
+                    <span class="icon">&#128203;</span><span class="label">My tasks</span>
                 </a>
             {% endif %}
 
-            <a href="{% url 'course_list' %}"
+            <a href="{% url 'course_list' %}" title="Courses & materials"
                class="{% if 'course' in request.resolver_match.url_name or request.resolver_match.url_name == 'material_list' %}active{% endif %}">
-                Courses &amp; materials
+                <span class="icon">&#128218;</span><span class="label">Courses &amp; materials</span>
             </a>
 
-            <a href="{% url 'profile_settings' %}"
+            <a href="{% url 'profile_settings' %}" title="Profile settings"
                class="{% if request.resolver_match.url_name == 'profile_settings' %}active{% endif %}">
-                Profile settings
+                <span class="icon">&#9881;</span><span class="label">Profile settings</span>
             </a>
 
         </nav>
 
         <div class="sidebar-user">
 
-            <div class="role">{{ user.profile.role|title }}</div>
-            <div class="who">{{ user.username }}</div>
+            <div class="role label">{{ user.profile.role|title }}</div>
+            <div class="who label">{{ user.username }}</div>
 
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
-                <button>Log out</button>
+                <button title="Log out"><span class="label">Log out</span><span class="icon-only">&#9211;</span></button>
             </form>
 
         </div>
@@ -103,6 +110,32 @@
         });
         sync();
     })();
+</script>
+
+<script>
+  (function () {
+    var sidebar = document.getElementById('appSidebar');
+    var toggle = document.getElementById('sidebarToggle');
+    if (!sidebar || !toggle) return;
+
+    var KEY = 'lt_sidebar_collapsed';
+    var collapsed = localStorage.getItem(KEY) === '1';
+
+    function apply(state) {
+      sidebar.classList.toggle('collapsed', state);
+      toggle.setAttribute('aria-expanded', String(!state));
+      toggle.innerHTML = state ? '&#187;' : '&#171;';
+      toggle.title = state ? 'Expand sidebar' : 'Collapse sidebar';
+    }
+
+    apply(collapsed);
+
+    toggle.addEventListener('click', function () {
+      collapsed = !collapsed;
+      localStorage.setItem(KEY, collapsed ? '1' : '0');
+      apply(collapsed);
+    });
+  })();
 </script>
 
 </body>

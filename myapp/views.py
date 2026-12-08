@@ -126,12 +126,15 @@ def professor_view(request, course_id):
     students = course.students.filter(profile__share_progress=True)
     data = []
     for s in students:
+        tasks = list(Task.objects.filter(student=s, course=course))
         tasks = list(Task.objects.filter(student=s, course=course).prefetch_related('sessions'))
         data.append({
             'student': s,
             'done': sum(1 for t in tasks if t.status == 'done'),
             'ongoing': sum(1 for t in tasks if t.status == 'ongoing'),
             'todo': sum(1 for t in tasks if t.status == 'todo'),
+            'overdue_open': sum(1 for t in tasks if t.is_overdue),
+            'completed_late': sum(1 for t in tasks if t.was_completed_late),
             'overdue': [t for t in tasks if t.is_overdue],
             'late_done': sum(1 for t in tasks if t.was_completed_late),
             'slowest': sorted(tasks, key=lambda t: t.total_minutes(), reverse=True)[:3],
