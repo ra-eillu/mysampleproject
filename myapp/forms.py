@@ -3,7 +3,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.utils import timezone
 from .models import Profile, Task, LearningMaterial, Course, Assignment
-from django.utils import timezone
+
 
 class NoPastDeadlineMixin:
     """Blocks deadlines that are already in the past.
@@ -62,17 +62,6 @@ class RegisterForm(UserCreationForm):
 
         return user
 
-def _reject_past_due_date(form, due_date):
-    """Reject a new/changed due date that's in the past; allow leaving an
-    already-past date untouched when editing."""
-    if not due_date:
-        return due_date
-    original = form.instance.due_date if form.instance.pk else None
-    if due_date != original and due_date < timezone.localdate():
-        raise forms.ValidationError(
-            "Due date can't be in the past — choose today or a later date."
-        )
-    return due_date
 
 class TaskForm(NoPastDeadlineMixin, forms.ModelForm):
     class Meta:
@@ -89,10 +78,6 @@ class TaskForm(NoPastDeadlineMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['course'].required = False
         self.fields['course'].empty_label = 'Personal task (no course)'
-        self.fields['due_date'].widget.attrs['min'] = timezone.localdate().isoformat()
-
-    def clean_due_date(self):
-        return _reject_past_due_date(self, self.cleaned_data.get('due_date'))
         self._init_min_date()
 
     def clean(self):
@@ -106,18 +91,6 @@ class TaskForm(NoPastDeadlineMixin, forms.ModelForm):
 class AssignmentForm(NoPastDeadlineMixin, forms.ModelForm):
     class Meta:
         model = Assignment
-        fields = ['title', 'description', 'difficulty', 'due_date']
-        widgets = {'due_date': forms.DateInput(attrs={'type': 'date'})}
-
-        
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['due_date'].widget.attrs['min'] = timezone.localdate().isoformat()
-
-    def clean_due_date(self):
-        return _reject_past_due_date(self, self.cleaned_data.get('due_date'))
-        
-        
         fields = ['title', 'description', 'difficulty', 'due_date', 'due_time']
         widgets = {
             'due_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
@@ -165,5 +138,3 @@ class ProfileSettingsForm(forms.ModelForm):
             'last_name': forms.TextInput(attrs={'class': 'form-control'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
         }
-
-        
