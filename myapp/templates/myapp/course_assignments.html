@@ -11,19 +11,14 @@
 Completion is shown only for students who chose to share their progress.</p>
 
 <table class="table bg-white">
-  <tr><th>Task</th><th>Difficulty</th><th>Due</th><th>Given to</th><th>Done (sharing students)</th><th>Status</th><th></th></tr>
+  <tr><th>Task</th><th>Difficulty</th><th>Due</th><th>Given to</th><th>Done (sharing students)</th><th></th></tr>
   {% for a in assignments %}
   <tr>
     <td>{{ a.title }}<br><small class="text-muted">{{ a.description }}</small></td>
     <td>{{ a.get_difficulty_display }}</td>
     <td>{{ a.due_date|date:"M d, Y"|default:"-" }}{% if a.due_time %}, {{ a.due_time|time:"g:i A" }}{% endif %}</td>
     <td>{{ a.assigned }} student{{ a.assigned|pluralize }}</td>
-    <td>{{ a.shared_done }} of {{ a.shared }}{% if a.late_done_count %}<br><small class="text-muted">{{ a.late_done_count }} finished late</small>{% endif %}</td>
-    <td>
-      {% if a.is_past_due %}<span class="badge bg-danger">Past due</span>{% endif %}
-      {% if a.overdue_count %}<span class="badge bg-danger">{{ a.overdue_count }} overdue</span>{% endif %}
-      {% if not a.is_past_due and not a.overdue_count %}<span class="text-muted">&ndash;</span>{% endif %}
-    </td>
+    <td>{{ a.shared_done }} of {{ a.shared }}</td>
     <td>
       <form method="post" action="{% url 'delete_assignment' a.pk %}"
             onsubmit="return confirm('Remove this to-do from all students? Their time records for it will be deleted too.');">
@@ -33,7 +28,7 @@ Completion is shown only for students who chose to share their progress.</p>
     </td>
   </tr>
   {% empty %}
-  <tr><td colspan="7" class="text-muted">No to-dos yet. Click "+ New To-Do".</td></tr>
+  <tr><td colspan="6" class="text-muted">No to-dos yet. Click "+ New To-Do".</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

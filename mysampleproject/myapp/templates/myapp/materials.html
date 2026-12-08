@@ -1,0 +1,61 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>{{ course.code }} Materials</h3>
+  <div>
+    {% if can_upload %}<a href="{% url 'upload_material' course.pk %}" class="btn btn-primary btn-sm">Upload</a>{% endif %}
+    {% if is_prof %}
+      <a href="{% url 'toggle_uploads' course.pk %}" class="btn btn-outline-secondary btn-sm">
+        Student uploads: {% if course.allow_student_uploads %}ON{% else %}OFF{% endif %}
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_prof and pending_count %}
+<div class="alert alert-warning">{{ pending_count }} file{{ pending_count|pluralize }} waiting for your review.</div>
+{% endif %}
+{% if not is_prof and course.allow_student_uploads %}
+<p class="text-muted small">Files you upload are shown to the class only after your professor approves them.</p>
+{% endif %}
+
+<table class="table bg-white align-middle">
+  <tr><th>Title</th><th>Uploaded by</th><th>Date</th><th>Status</th><th style="min-width: 280px;"></th></tr>
+  {% for m in materials %}
+  <tr>
+    <td>
+      {{ m.title }}
+      {% if m.description %}<br><small class="text-muted">{{ m.description }}</small>{% endif %}
+      {% if m.status == 'rejected' and m.review_note %}<br><small class="text-danger">Reason: {{ m.review_note }}</small>{% endif %}
+    </td>
+    <td>{{ m.uploaded_by.username }}</td>
+    <td>{{ m.uploaded_at|date:"M d, Y" }}</td>
+    <td>
+      {% if m.status == 'pending' %}<span class="badge bg-warning text-dark">Pending review</span>
+      {% elif m.status == 'rejected' %}<span class="badge bg-danger">Rejected</span>
+      {% else %}<span class="badge bg-success">Approved</span>{% endif %}
+    </td>
+    <td>
+      <a href="{{ m.file.url }}" class="btn btn-sm btn-success" download>Download</a>
+
+      {% if is_prof or m.uploaded_by == user and m.status != 'approved' %}
+      <form method="post" action="{% url 'delete_material' m.pk %}" class="d-inline"
+            onsubmit="return confirm('Delete this file?');">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger">Delete</button>
+      </form>
+      {% endif %}
+
+      {% if is_prof and m.status == 'pending' %}
+      <form method="post" action="{% url 'review_material' m.pk %}" class="d-flex gap-1 mt-2">{% csrf_token %}
+        <input type="text" name="note" class="form-control form-control-sm" placeholder="Reason if rejecting">
+        <button name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+        <button name="action" value="reject" class="btn btn-sm btn-danger">Reject</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="text-muted">No materials yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

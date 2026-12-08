@@ -47,16 +47,6 @@ class Assignment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-    @property
-    def due_at(self):
-        if not self.due_date:
-            return None
-        return timezone.make_aware(datetime.combine(self.due_date, self.due_time or time(23, 59, 59)))
-
-    @property
-    def is_past_due(self):
-        return bool(self.due_at and timezone.now() > self.due_at)
-
     def give_to(self, student):
         """Create this student's copy of the task if they don't have one yet."""
         task, created = Task.objects.get_or_create(
@@ -111,36 +101,9 @@ class Task(models.Model):
         return bool(self.due_at and self.status != 'done' and timezone.now() > self.due_at)
 
 
-    @property
-    def was_completed_late(self):
-        """Done, but finished after the deadline. Still shown as overdue in the Done list."""
-        return bool(self.status == 'done' and self.due_at and self.completed_at
-                    and self.completed_at > self.due_at)
-
     def total_minutes(self):
         return sum(s.minutes() for s in self.sessions.all())
-    @property
-    def total_time_display(self):
-        total_seconds = 0
-        now = timezone.now()
 
-        for session in self.sessions.all():
-            end = session.ended_at or now
-            elapsed = (end - session.started_at).total_seconds()
-            total_seconds += max(0, int(elapsed))
-
-        hours, remainder = divmod(total_seconds, 3600)
-        minutes, seconds = divmod(remainder, 60)
-
-        hour_label = "hr" if hours == 1 else "hrs"
-        minute_label = "min" if minutes == 1 else "mins"
-        second_label = "sec" if seconds == 1 else "secs"
-
-        return (
-            f"{hours} {hour_label} : "
-            f"{minutes} {minute_label} : "
-            f"{seconds} {second_label}"
-        )
     def open_session(self):
         """The currently running time entry, or None if the timer is stopped."""
         for s in self.sessions.all():

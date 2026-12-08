@@ -126,14 +126,12 @@ def professor_view(request, course_id):
     students = course.students.filter(profile__share_progress=True)
     data = []
     for s in students:
-        tasks = list(Task.objects.filter(student=s, course=course).prefetch_related('sessions'))
+        tasks = Task.objects.filter(student=s, course=course)
         data.append({
             'student': s,
-            'done': sum(1 for t in tasks if t.status == 'done'),
-            'ongoing': sum(1 for t in tasks if t.status == 'ongoing'),
-            'todo': sum(1 for t in tasks if t.status == 'todo'),
-            'overdue': [t for t in tasks if t.is_overdue],
-            'late_done': sum(1 for t in tasks if t.was_completed_late),
+            'done': tasks.filter(status='done').count(),
+            'ongoing': tasks.filter(status='ongoing').count(),
+            'todo': tasks.filter(status='todo').count(),
             'slowest': sorted(tasks, key=lambda t: t.total_minutes(), reverse=True)[:3],
         })
     return render(request, 'myapp/professor_view.html', {'course': course, 'data': data})
@@ -184,11 +182,6 @@ def course_assignments(request, course_id):
         shared=Count('student_tasks', filter=sharing, distinct=True),
         shared_done=Count('student_tasks', filter=sharing & Q(student_tasks__status='done'), distinct=True),
     ).order_by('-created_at')
-    assignments = list(assignments)
-    for a in assignments:
-        shared_tasks = a.student_tasks.filter(student__profile__share_progress=True)
-        a.overdue_count = sum(1 for t in shared_tasks if t.is_overdue)
-        a.late_done_count = sum(1 for t in shared_tasks if t.was_completed_late)
     return render(request, 'myapp/course_assignments.html',
                   {'course': course, 'assignments': assignments})
 
