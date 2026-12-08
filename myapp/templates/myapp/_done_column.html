@@ -16,9 +16,6 @@
         <details class="done-task">
           <summary style="cursor: pointer;">
             <span class="text-success">&#10004;</span> <strong>{{ t.title }}</strong>
-            {% if t.was_completed_late %}
-              <span class="badge bg-danger">&#9888; Completed late</span>
-            {% endif %}
             {% if t.was_completed_late %}<span class="badge bg-danger">Overdue</span>{% endif %}
           </summary>
 

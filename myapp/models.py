@@ -119,27 +119,6 @@ class Task(models.Model):
 
     def total_minutes(self):
         return sum(s.minutes() for s in self.sessions.all())
-
-    @property
-    def is_overdue(self):
-        """
-        True only while the task is still open (todo/ongoing) and its due
-        date has passed.
-        """
-        if not self.due_date or self.status == 'done':
-            return False
-        return self.due_date < timezone.localdate()
-
-    @property
-    def was_completed_late(self):
-        """
-        True once the task is Done, if it was actually finished after its
-        due date.
-        """
-        if not self.due_date or self.status != 'done' or not self.completed_at:
-            return False
-        return timezone.localtime(self.completed_at).date() > self.due_date
-
     @property
     def total_time_display(self):
         total_seconds = 0
@@ -177,7 +156,7 @@ class Task(models.Model):
     def running_since(self):
         s = self.open_session()
         return s.started_at if s else None
-
+    
     def __str__(self):
         return self.title
 
