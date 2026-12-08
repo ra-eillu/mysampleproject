@@ -416,3 +416,57 @@ form ul.errorlist {
 }
 
 .text-muted { color: var(--text-muted) !important; }
+
+/* ---------- Collapsible sidebar ---------- */
+
+.sidebar {
+  overflow: hidden;
+  transition: flex-basis .22s ease, padding .22s ease, opacity .15s ease;
+}
+.sidebar > * { min-width: 196px; }   /* keep contents from squashing while it slides */
+
+.sidebar-toggle {
+  position: fixed;
+  top: 18px;
+  left: 188px;                       /* sits inside the open sidebar, beside the brand */
+  z-index: 1030;
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  padding: 0;
+  transition: left .22s ease, background .15s ease, border-color .15s ease;
+}
+.sidebar-toggle:hover { background: rgba(255,255,255,.16); }
+.sidebar-toggle .bars { display: flex; flex-direction: column; gap: 4px; }
+.sidebar-toggle .bars i { display: block; width: 16px; height: 2px; border-radius: 2px; background: #E7ECE6; }
+
+/* collapsed: the sidebar disappears and the toggle becomes a dark tab in the corner */
+html.sidebar-collapsed .sidebar {
+  flex-basis: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+html.sidebar-collapsed .sidebar-toggle {
+  left: 14px;
+  background: var(--moss-dark);
+  border-color: var(--moss-dark);
+}
+html.sidebar-collapsed .sidebar-toggle:hover { background: var(--moss); }
+html.sidebar-collapsed .main { padding-top: 64px; max-width: none; }
+
+@media (max-width: 860px) {
+  .sidebar > * { min-width: 0; }
+  .sidebar { padding-right: 58px; }          /* room for the toggle */
+  .sidebar-toggle { left: auto; right: 14px; }
+  html.sidebar-collapsed .sidebar { display: none; }
+  html.sidebar-collapsed .sidebar-toggle { left: 14px; right: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .sidebar-toggle { transition: none; }
+}

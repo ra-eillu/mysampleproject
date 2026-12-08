@@ -16,7 +16,7 @@
     <td>{{ c.material_count }}</td>
     <td>
       <a href="{% url 'professor_view' c.pk %}" class="btn btn-sm btn-dark">Student Progress</a>
-      <a href="{% url 'material_list' c.pk %}" class="btn btn-sm btn-outline-primary">Materials</a>
+      <a href="{% url 'material_list' c.pk %}" class="btn btn-sm btn-outline-primary">Materials{% if c.pending_count %} <span class="badge bg-danger">{{ c.pending_count }}</span>{% endif %}</a>
       <a href="{% url 'course_assignments' c.pk %}" class="btn btn-sm btn-outline-success">To-Do List</a>
       <form method="post" action="{% url 'delete_course' c.pk %}" class="d-inline"
             onsubmit="return confirm('Delete {{ c.code }} and all its materials? This cannot be undone.');">

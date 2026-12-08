@@ -19,6 +19,7 @@
             {% if t.was_completed_late %}
               <span class="badge bg-danger">&#9888; Completed late</span>
             {% endif %}
+            {% if t.was_completed_late %}<span class="badge bg-danger">Overdue</span>{% endif %}
           </summary>
 
           <div class="mt-2 ps-3 small">
@@ -32,9 +33,10 @@
               {% if t.course %}<span class="text-muted">{{ t.course.code }}</span>{% endif %}
             </div>
             {% if t.description %}<div class="mt-1">{{ t.description }}</div>{% endif %}
-            {% if t.due_date %}<div>Due: {{ t.due_date }}</div>{% endif %}
-            {% if t.completed_at %}<div>Completed: {{ t.completed_at|date:"M d, Y, g:i A" }}</div>{% endif %}
-            <div>Total time: {{ t.total_minutes }} min</div>
+            {% if t.due_date %}<div>Due: {{ t.due_date|date:"M d, Y" }}{% if t.due_time %}, {{ t.due_time|time:"g:i A" }}{% endif %}</div>{% endif %}
+            {% if t.completed_at %}<div>Completed: {{ t.completed_at|date:"M d, Y, g:i A" }}
+              {% if t.was_completed_late %}<span class="badge bg-danger">Overdue &ndash; completed late</span>{% endif %}</div>{% endif %}
+            <div>Total time: {{ t.total_time_display }}</div>
 
             {% if not t.assignment %}
             <div class="mt-2">
