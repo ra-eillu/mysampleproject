@@ -1,0 +1,27 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<h3>{{ course.code }}: Student Progress</h3>
+<p class="text-muted">Only students who chose to share their progress are shown.</p>
+<table class="table bg-white">
+  <tr><th>Student</th><th>To Do</th><th>Ongoing</th><th>Done</th><th>Overdue</th><th>Most time-consuming tasks</th></tr>
+  {% for row in data %}
+  <tr>
+    <td>{{ row.student.username }}</td>
+    <td>{{ row.todo }}</td><td>{{ row.ongoing }}</td>
+    <td>{{ row.done }}{% if row.late_done %} <small class="text-muted">({{ row.late_done }} late)</small>{% endif %}</td>
+    <td>
+      {% for t in row.overdue %}
+        <div><span class="badge bg-danger">Overdue</span> {{ t.title }}
+          <small class="text-muted">(due {{ t.due_date|date:"M d" }})</small></div>
+      {% empty %}<span class="text-muted">&ndash;</span>{% endfor %}
+    </td>
+    <td>
+  {% for t in row.slowest %}
+    {{ t.title }} ({{ t.total_time_display }})
+    {% if not forloop.last %}, {% endif %}
+  {% endfor %}
+</td>
+  {% empty %}<tr><td colspan="6" class="text-muted">No students are sharing progress yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

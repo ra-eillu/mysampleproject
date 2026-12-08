@@ -1,6 +1,3 @@
-from django.contrib import messages
-from datetime import timedelta
-from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
@@ -47,41 +44,6 @@ def sync_assignments(student):
     for a in Assignment.objects.filter(course__students=student):
         a.give_to(student)
 
-def check_hourly_reminder(task, now=None):
-    """
-    Pause a task when it reaches one hour of active study time.
-    The pause is recorded at the exact one-hour mark.
-    """
-    if task.reminder_pending_at:
-        return True
-
-    session = task.sessions.filter(ended_at__isnull=True).first()
-
-    if not session:
-        return False
-
-    now = now or timezone.now()
-
-    remaining_seconds = 3600 - task.checkin_seconds
-
-    if remaining_seconds <= 0:
-        reminder_time = session.started_at
-    else:
-        reminder_time = session.started_at + timedelta(
-            seconds=remaining_seconds
-        )
-
-    if now < reminder_time:
-        return False
-
-    session.ended_at = reminder_time
-    session.save(update_fields=['ended_at'])
-
-    task.reminder_pending_at = reminder_time
-    task.save(update_fields=['reminder_pending_at'])
-
-    return True
-
 
 @login_required
 def dashboard(request):
@@ -104,103 +66,35 @@ def dashboard(request):
         .prefetch_related('sessions')
         .order_by(sort_field, 'due_date', 'due_time')
     )
-    
     context = {
         'todo': [t for t in tasks if t.status == 'todo'],
         'ongoing': [t for t in tasks if t.status == 'ongoing'],
         'done': [t for t in tasks if t.status == 'done'],
         'running_task': next((t for t in tasks if t.is_running), None),
-        'pending_reminder': next(
-            (t for t in tasks if t.reminder_pending_at),
-            None
-        ),
         'order': order,
     }
-
     return render(request, 'myapp/dashboard.html', context)
 
 
 
-
 @student_only
-@require_POST
 def start_timer(request, pk):
     task = get_object_or_404(Task, pk=pk, student=request.user)
-
-    if task.status == 'done' or task.reminder_pending_at:
-        return redirect('dashboard')
-
-    # Do not start another task while a reminder is pending.
-    pending = Task.objects.filter(
-        student=request.user,
-        reminder_pending_at__isnull=False
-    ).exists()
-
-    if pending:
-        return redirect('dashboard')
-
-    now = timezone.now()
-
-    # Stop another running task and preserve its partial hourly progress.
-    other_sessions = TimeEntry.objects.filter(
-        task__student=request.user,
-        ended_at__isnull=True
-    ).exclude(task=task).select_related('task')
-
-    for session in other_sessions:
-        other_task = session.task
-
-        # If the other task has reached its reminder, show that reminder first.
-        if check_hourly_reminder(other_task, now):
-            return redirect('dashboard')
-
-        elapsed = max(
-            0,
-            int((now - session.started_at).total_seconds())
-        )
-
-        session.ended_at = now
-        session.save(update_fields=['ended_at'])
-
-        other_task.checkin_seconds += elapsed
-        other_task.save(update_fields=['checkin_seconds'])
-
-    # Create a session only if this task does not already have one running.
-    if not task.sessions.filter(ended_at__isnull=True).exists():
-        TimeEntry.objects.create(task=task)
-
+    # stop any other running timer first
+    TimeEntry.objects.filter(task__student=request.user, ended_at__isnull=True)\
+        .update(ended_at=timezone.now())
+    TimeEntry.objects.create(task=task)
     task.status = 'ongoing'
-    task.save(update_fields=['status'])
-
+    task.save()
     return redirect('dashboard')
 
 
 @student_only
-@require_POST
 def stop_timer(request, pk):
     task = get_object_or_404(Task, pk=pk, student=request.user)
-
-    now = timezone.now()
-
-    # Do not let a manual stop bypass an hourly reminder.
-    if check_hourly_reminder(task, now):
-        return redirect('dashboard')
-
-    session = task.sessions.filter(ended_at__isnull=True).first()
-
-    if session:
-        elapsed = max(
-            0,
-            int((now - session.started_at).total_seconds())
-        )
-
-        session.ended_at = now
-        session.save(update_fields=['ended_at'])
-
-        task.checkin_seconds += elapsed
-        task.save(update_fields=['checkin_seconds'])
-
+    task.sessions.filter(ended_at__isnull=True).update(ended_at=timezone.now())
     return redirect('dashboard')
+
 
 
 @student_only
@@ -208,97 +102,20 @@ def stop_timer(request, pk):
 def complete_task(request, pk):
     task = get_object_or_404(Task, pk=pk, student=request.user)
 
+    # Prevent processing an already completed task
     if task.status == 'done':
         return redirect('dashboard')
 
-    now = timezone.now()
-
-    # Close any running session.
+    # Stop any active timer session
     task.sessions.filter(ended_at__isnull=True).update(
-        ended_at=now
+        ended_at=timezone.now()
     )
 
     task.status = 'done'
-    task.completed_at = now
-    task.reminder_pending_at = None
-    task.checkin_seconds = 0
-
-    task.save(update_fields=[
-        'status',
-        'completed_at',
-        'reminder_pending_at',
-        'checkin_seconds'
-    ])
-
-    messages.success(
-        request,
-        'Task completed successfully!',
-        extra_tags='task-completed'
-    )
+    task.completed_at = timezone.now()
+    task.save()
 
     return redirect('dashboard')
-
-
-@student_only
-@require_POST
-def trigger_reminder(request, pk):
-    task = get_object_or_404(Task, pk=pk, student=request.user)
-
-    check_hourly_reminder(task)
-
-    return redirect('dashboard')
-
-
-@student_only
-@require_POST
-def respond_to_reminder(request, pk):
-    task = get_object_or_404(Task, pk=pk, student=request.user)
-
-    reminder_time = task.reminder_pending_at
-
-    if not reminder_time or task.status == 'done':
-        return redirect('dashboard')
-
-    response = request.POST.get('response')
-    now = timezone.now()
-
-    if response == 'yes':
-
-        # Count the time spent waiting for the student's response.
-        if now > reminder_time:
-            TimeEntry.objects.create(
-                task=task,
-                started_at=reminder_time,
-                ended_at=now
-            )
-
-        # Start a new active study session.
-        TimeEntry.objects.create(
-            task=task,
-            started_at=now
-        )
-
-        task.status = 'ongoing'
-
-    elif response == 'no':
-
-        # Remain paused. Waiting time is not added to study time.
-        task.status = 'ongoing'
-
-    else:
-        return redirect('dashboard')
-
-    task.checkin_seconds = 0
-    task.reminder_pending_at = None
-
-    task.save(update_fields=[
-        'status',
-        'checkin_seconds',
-        'reminder_pending_at'
-    ])
-
-    return redirect('dashboard')
-
 
 
 
@@ -345,7 +162,6 @@ def add_task(request):
         task = form.save(commit=False)
         task.student = request.user
         task.save()
-        messages.success(request, 'Task created successfully!', extra_tags='task-created')
         return redirect('dashboard')
     return render(request, 'myapp/form.html', {'form': form, 'title': 'Add Task'})
 

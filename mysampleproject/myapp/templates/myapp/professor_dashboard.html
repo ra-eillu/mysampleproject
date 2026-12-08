@@ -1,0 +1,32 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<h3>Professor Dashboard</h3>
+<p class="text-muted">Your courses and student activity.</p>
+<a href="{% url 'create_course' %}" class="btn btn-primary btn-sm mb-3">+ Create Course</a>
+
+<table class="table bg-white">
+  <tr>
+    <th>Course</th><th>Enrolled</th><th>Sharing progress</th><th>Materials</th><th></th>
+  </tr>
+  {% for c in courses %}
+  <tr>
+    <td>{{ c.code }} - {{ c.title }}</td>
+    <td>{{ c.student_count }}</td>
+    <td>{{ c.sharing_count }}</td>
+    <td>{{ c.material_count }}</td>
+    <td>
+      <a href="{% url 'professor_view' c.pk %}" class="btn btn-sm btn-dark">Student Progress</a>
+      <a href="{% url 'material_list' c.pk %}" class="btn btn-sm btn-outline-primary">Materials{% if c.pending_count %} <span class="badge bg-danger">{{ c.pending_count }}</span>{% endif %}</a>
+      <a href="{% url 'course_assignments' c.pk %}" class="btn btn-sm btn-outline-success">To-Do List</a>
+      <form method="post" action="{% url 'delete_course' c.pk %}" class="d-inline"
+            onsubmit="return confirm('Delete {{ c.code }} and all its materials? This cannot be undone.');">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="text-muted">You haven't created a course yet. Click "+ Create Course" to start.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

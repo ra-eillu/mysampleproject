@@ -104,12 +104,7 @@ class Task(models.Model):
     due_time = models.TimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
-    # Active seconds accumulated toward the next hourly reminder
-    checkin_seconds = models.PositiveIntegerField(default=0)
 
-    # Timestamp when the hourly reminder appeared
-    # A value means the timer is paused and awaiting a response
-    reminder_pending_at = models.DateTimeField(null=True, blank=True)
     @property
     def due_at(self):
         if not self.due_date:
