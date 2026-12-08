@@ -1,6 +1,10 @@
+
 <div class="col-md-4">
   <div class="card mb-3">
-    <div class="card-header bg-{{ color }} text-white">{{ title }} ({{ tasks|length }})</div>
+    <div class="card-header bg-{{ color }} text-white">
+      {{ title }} ({{ tasks|length }})
+    </div>
+
     <ul class="list-group list-group-flush">
       {% for t in tasks %}
       <li class="list-group-item {% if t.is_running %}border-start border-5 border-success bg-success-subtle{% elif t.status == 'ongoing' %}border-start border-5 border-warning{% endif %}">
@@ -12,7 +16,9 @@
           {% if t.status == 'done' %}
             <span class="badge bg-success">&#10004; Completed</span>
           {% elif t.is_running %}
-            <span class="badge bg-success"><span class="pulse-dot">&#9679;</span> Running</span>
+            <span class="badge bg-success">
+              <span class="pulse-dot">&#9679;</span> Running
+            </span>
           {% elif t.status == 'ongoing' %}
             <span class="badge bg-warning text-dark">&#9208; Paused</span>
           {% else %}
@@ -20,53 +26,98 @@
           {% endif %}
 
           {% if t.assignment %}
-            <span class="badge bg-info text-dark">Assigned by {{ t.assignment.created_by.username }}</span>
+            <span class="badge bg-info text-dark">
+              Assigned by {{ t.assignment.created_by.username }}
+            </span>
           {% else %}
             <span class="badge bg-light text-dark border">Personal</span>
           {% endif %}
         </div>
 
-        {% if t.course %}<small class="text-muted d-block">{{ t.course.code }}</small>{% endif %}
-        {% if t.description %}<small class="d-block">{{ t.description }}</small>{% endif %}
+        {% if t.course %}
+          <small class="text-muted d-block">{{ t.course.code }}</small>
+        {% endif %}
+
+        {% if t.description %}
+          <small class="d-block">{{ t.description }}</small>
+        {% endif %}
+
         {% if t.due_date %}
-          <small class="d-block fw-semibold">Due: {{ t.due_date|date:"M d, Y" }}{% if t.due_time %}, {{ t.due_time|time:"g:i A" }}{% endif %}
-            {% if t.is_overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}</small>
+          <small class="d-block fw-semibold">
+            Due: {{ t.due_date|date:"M d, Y" }}
+            {% if t.due_time %}, {{ t.due_time|time:"g:i A" }}{% endif %}
+            {% if t.is_overdue %}
+              <span class="badge bg-danger">Overdue</span>
+            {% endif %}
+          </small>
         {% else %}
           <small class="d-block text-muted">No due date</small>
         {% endif %}
 
         {% if t.is_running %}
           <small class="d-block text-success fw-semibold">
-            Running now: <span class="live-timer" data-start="{{ t.running_since|date:'c' }}">00:00:00</span>
+            Running now:
+            <span class="live-timer" data-start="{{ t.running_since|date:'c' }}">00:00:00</span>
           </small>
         {% endif %}
-        <small class="d-block">Total time:
-          <span class="total-timer" data-base="{{ t.closed_seconds }}"{% if t.is_running %} data-start="{{ t.running_since|date:'c' }}"{% endif %}>{{ t.total_time_display }}</span>
+
+        <small class="d-block">
+          Total time:
+          <span class="total-timer"
+                data-base="{{ t.closed_seconds }}"
+                {% if t.is_running %}data-start="{{ t.running_since|date:'c' }}"{% endif %}>
+            {{ t.total_time_display }}
+          </span>
         </small>
 
         <div class="mt-2">
           {% if t.status != 'done' %}
+            
             {% if t.is_running %}
-              <a href="{% url 'stop_timer' t.pk %}" class="btn btn-sm btn-danger">&#9209; Stop</a>
+              <form method="POST"
+                    action="{% url 'stop_timer' t.pk %}"
+                    class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">
+                  &#9209; Stop
+                </button>
+              </form>
             {% else %}
-              <a href="{% url 'start_timer' t.pk %}" class="btn btn-sm btn-primary">&#9654; {% if t.status == 'ongoing' %}Resume{% else %}Start{% endif %}</a>
+              <form method="POST"
+                    action="{% url 'start_timer' t.pk %}"
+                    class="d-inline timer-start-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-primary">
+                  &#9654; {% if t.status == 'ongoing' %}Resume{% else %}Start{% endif %}
+                </button>
+              </form>
             {% endif %}
+
+
             <button type="button"
-                     class="btn btn-sm btn-outline-success"
-                     data-bs-toggle="modal"
-                     data-bs-target="#completeTaskModal{{ t.pk }}">
-                 &#10004; Done
+                    class="btn btn-sm btn-outline-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#completeTaskModal{{ t.pk }}">
+              &#10004; Done
             </button>
           {% endif %}
 
           {% if not t.assignment %}
-            <a href="{% url 'edit_task' t.pk %}" class="btn btn-sm btn-outline-secondary">&#9998; Edit</a>
-            <form method="post" action="{% url 'delete_task' t.pk %}" class="d-inline">{% csrf_token %}
+            <a href="{% url 'edit_task' t.pk %}"
+               class="btn btn-sm btn-outline-secondary">
+              &#9998; Edit
+            </a>
+
+            <form method="post"
+                  action="{% url 'delete_task' t.pk %}"
+                  class="d-inline">
+              {% csrf_token %}
               <button class="btn btn-sm btn-outline-danger">&#128465;</button>
             </form>
           {% endif %}
         </div>
-                {% if t.status != 'done' %}
+
+        {% if t.status != 'done' %}
         <!-- Complete Task Confirmation Modal -->
         <div class="modal fade"
              id="completeTaskModal{{ t.pk }}"
@@ -74,60 +125,60 @@
              aria-labelledby="completeTaskLabel{{ t.pk }}"
              aria-hidden="true">
 
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
 
-                    <div class="modal-header">
-                        <h5 class="modal-title"
-                            id="completeTaskLabel{{ t.pk }}">
-                            <span class="text-success">&#10004;</span>
-                            Complete Task?
-                        </h5>
+              <div class="modal-header">
+                <h5 class="modal-title"
+                    id="completeTaskLabel{{ t.pk }}">
+                  <span class="text-success">&#10004;</span>
+                  Complete Task?
+                </h5>
 
-                        <button type="button"
-                                class="btn-close"
-                                data-bs-dismiss="modal"
-                                aria-label="Close">
-                        </button>
-                    </div>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+              </div>
 
-                    <div class="modal-body">
-                        <p>
-                            Are you sure you want to mark
-                            <strong>{{ t.title }}</strong> as completed?
-                        </p>
+              <div class="modal-body">
+                <p>
+                  Are you sure you want to mark
+                  <strong>{{ t.title }}</strong> as completed?
+                </p>
 
-                        <div class="alert alert-warning mb-0">
-                            <strong>Warning:</strong>
-                            This action cannot be undone.
-                            You will not be able to move this task
-                            back to To Do or Ongoing.
-                        </div>
-                    </div>
-
-                    <div class="modal-footer">
-
-                        <button type="button"
-                                class="btn btn-secondary"
-                                data-bs-dismiss="modal">
-                            Cancel
-                        </button>
-
-                        <form method="POST"
-                              action="{% url 'complete_task' t.pk %}">
-                            {% csrf_token %}
-
-                            <button type="submit"
-                                    class="btn btn-success">
-                                Yes, Complete Task
-                            </button>
-                        </form>
-
-                    </div>
+                <div class="alert alert-warning mb-0">
+                  <strong>Warning:</strong>
+                  This action cannot be undone.
+                  You will not be able to move this task
+                  back to To Do or Ongoing.
                 </div>
+              </div>
+
+              <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                  Cancel
+                </button>
+
+                <form method="POST"
+                      action="{% url 'complete_task' t.pk %}"
+                      class="timer-done-form">
+                  {% csrf_token %}
+
+                  <button type="submit" class="btn btn-success">
+                    Yes, Complete Task
+                  </button>
+                </form>
+              </div>
+
             </div>
+          </div>
         </div>
         {% endif %}
+
       </li>
       {% empty %}
       <li class="list-group-item text-muted">Nothing here</li>
