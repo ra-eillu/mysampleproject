@@ -424,9 +424,25 @@ form ul.errorlist {
   html.sidebar-collapsed .main { max-width: none; }
 }
 
-/* On phones the menu is already compact, so there is no toggle */
+/* Phones: the sidebar becomes a compact top bar (icons only, no toggle) */
 @media (max-width: 860px) {
   .sidebar-toggle { display: none; }
+
+  .sidebar {
+    flex: 0 0 auto;          /* the 232px basis became a fixed HEIGHT when stacked, cutting content off */
+    overflow: visible;
+    padding: 12px 14px;
+    gap: 8px 12px;
+    justify-content: space-between;
+  }
+  .sidebar-head { margin-bottom: 0; }
+  .sidebar-nav { flex: 1 1 auto; justify-content: center; gap: 6px; }
+  .sidebar-nav a { padding: 8px 12px; border-left: 0; border-bottom: 3px solid transparent; }
+  .sidebar-nav a.active { border-bottom-color: var(--gold); }
+  .sidebar .label,
+  .sidebar-user .role,
+  .sidebar-user .who { display: none; }
+  .sidebar-user form button { padding: 8px 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
