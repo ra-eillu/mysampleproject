@@ -257,3 +257,15 @@ class LoginRecord(models.Model):
 
     def __str__(self):
         return f"{self.user.username} at {self.logged_in_at:%Y-%m-%d %H:%M}"
+    
+
+class FailedLoginAttempt(models.Model):
+    username = models.CharField(max_length=150, blank=True)   # what was typed in the username box
+    attempted_at = models.DateTimeField(auto_now_add=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-attempted_at']
+
+    def __str__(self):
+        return f"Failed: {self.username or '(blank)'} at {self.attempted_at:%Y-%m-%d %H:%M}"
