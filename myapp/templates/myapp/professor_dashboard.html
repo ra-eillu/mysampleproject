@@ -6,15 +6,17 @@
 
 <table class="table bg-white">
   <tr>
-    <th>Course</th><th>Enrolled</th><th>Sharing progress</th><th>Materials</th><th></th>
+    <th>Course</th><th>Join code</th><th>Enrolled</th><th>Sharing progress</th><th>Materials</th><th></th>
   </tr>
   {% for c in courses %}
   <tr>
     <td>{{ c.code }} - {{ c.title }}</td>
+    <td><code class="fs-6">{{ c.join_code }}</code></td>
     <td>{{ c.student_count }}</td>
     <td>{{ c.sharing_count }}</td>
     <td>{{ c.material_count }}</td>
     <td>
+      <a href="{% url 'course_requests' c.pk %}" class="btn btn-sm btn-outline-warning">Join requests{% if c.request_count %} <span class="badge bg-danger">{{ c.request_count }}</span>{% endif %}</a>
       <a href="{% url 'professor_view' c.pk %}" class="btn btn-sm btn-dark">Student Progress</a>
       <a href="{% url 'material_list' c.pk %}" class="btn btn-sm btn-outline-primary">Materials{% if c.pending_count %} <span class="badge bg-danger">{{ c.pending_count }}</span>{% endif %}</a>
       <a href="{% url 'course_assignments' c.pk %}" class="btn btn-sm btn-outline-success">To-Do List</a>
@@ -26,7 +28,7 @@
     </td>
   </tr>
   {% empty %}
-  <tr><td colspan="5" class="text-muted">You haven't created a course yet. Click "+ Create Course" to start.</td></tr>
+  <tr><td colspan="6" class="text-muted">You haven't created a course yet. Click "+ Create Course" to start.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

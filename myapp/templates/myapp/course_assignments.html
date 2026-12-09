@@ -24,7 +24,8 @@ Completion is shown only for students who chose to share their progress.</p>
       {% if a.overdue_count %}<span class="badge bg-danger">{{ a.overdue_count }} overdue</span>{% endif %}
       {% if not a.is_past_due and not a.overdue_count %}<span class="text-muted">&ndash;</span>{% endif %}
     </td>
-    <td>
+    <td class="d-flex gap-1">
+      <a href="{% url 'edit_assignment' a.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
       <form method="post" action="{% url 'delete_assignment' a.pk %}"
             onsubmit="return confirm('Remove this to-do from all students? Their time records for it will be deleted too.');">
         {% csrf_token %}
