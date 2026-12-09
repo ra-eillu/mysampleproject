@@ -8,14 +8,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --ink:          #1E2A26;
-  --paper:        #EEF1EC;
+  --ink:          #14435C;
+  --paper:        #F5EEDD;
   --card:         #FFFFFF;
 
-  --moss:         #2F5748;
-  --moss-dark:    #203B31;
-  --moss-light:   #6E9484;
-  --moss-bg:      rgba(47, 87, 72, .10);
+  --moss:         #16587B;
+  --moss-dark:    #0F3E57;
+  --moss-light:   #84B3CE;
+  --moss-bg:      rgba(22, 88, 123, .10);
 
   --gold:         #B4812A;
   --gold-bg:      rgba(180, 129, 42, .14);
@@ -23,12 +23,12 @@
   --clay:         #A8532F;
   --clay-bg:      rgba(168, 83, 47, .12);
 
-  --slate:        #5B6762;
-  --slate-bg:     rgba(91, 103, 98, .12);
+  --slate:        #5C7686;
+  --slate-bg:     rgba(92, 118, 134, .12);
 
-  --line:         #DCE1DA;
-  --text:         #26302B;
-  --text-muted:   #67726C;
+  --line:         #D9E2E8;
+  --text:         #1D3A4A;
+  --text-muted:   #5E7786;
 
   --radius-lg:    14px;
   --radius:       8px;
