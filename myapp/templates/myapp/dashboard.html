@@ -227,7 +227,55 @@
       context.close();
     }, 700);
   }
+    // Controls the repeating hourly reminder alarm.
+  var reminderAlarmInterval = null;
+  var reminderAlarmTimeout = null;
 
+  function stopReminderAlarm() {
+    if (reminderAlarmInterval !== null) {
+      clearInterval(reminderAlarmInterval);
+      reminderAlarmInterval = null;
+    }
+
+    if (reminderAlarmTimeout !== null) {
+      clearTimeout(reminderAlarmTimeout);
+      reminderAlarmTimeout = null;
+    }
+  }
+
+  function startReminderAlarm(reminderKey) {
+    stopReminderAlarm();
+
+    var startedAt;
+
+    try {
+      startedAt = Number(localStorage.getItem(reminderKey));
+
+      if (!Number.isFinite(startedAt) || startedAt <= 0) {
+        startedAt = Date.now();
+        localStorage.setItem(reminderKey, String(startedAt));
+      }
+    } catch (error) {
+      startedAt = Date.now();
+    }
+
+    // The alarm is allowed to run for a maximum of five minutes.
+    var remainingTime = 300000 - (Date.now() - startedAt);
+
+    if (remainingTime <= 0) return;
+
+    // Play immediately, then repeat every five seconds.
+    playActionSound('reminder');
+
+    reminderAlarmInterval = setInterval(function () {
+      playActionSound('reminder');
+    }, 5000);
+
+    // Stop automatically when the five-minute period ends.
+    reminderAlarmTimeout = setTimeout(function () {
+      stopReminderAlarm();
+    }, remainingTime);
+  }
   // Play a sound when starting a timer.
   document.querySelectorAll('.timer-start-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
@@ -259,7 +307,8 @@
       }, 350);
     });
   });
-
+    // Stop the alarm when navigating away from the page.
+  window.addEventListener('pagehide', stopReminderAlarm);
   tick();
   setInterval(tick, 1000);
 
@@ -277,20 +326,26 @@
     if (modalElement && window.bootstrap) {
       var reminderModal = bootstrap.Modal.getOrCreateInstance(modalElement);
 
-      try {
-        var reminderKey =
-          'hourly-reminder-' +
-          modalElement.querySelector('form').action +
-          '-' +
-          '{{ pending_reminder.reminder_pending_at|date:"U" }}';
+      var reminderKey =
+        'hourly-reminder-' +
+        modalElement.querySelector('form').action +
+        '-' +
+        '{{ pending_reminder.reminder_pending_at|date:"U" }}';
 
-        if (localStorage.getItem(reminderKey) !== 'played') {
-          playActionSound('reminder');
-          localStorage.setItem(reminderKey, 'played');
-        }
-      } catch (error) {
-        playActionSound('reminder');
-      }
+      // Start the five-minute repeating alarm.
+      startReminderAlarm(reminderKey);
+
+      // Stop the alarm when the user chooses either response.
+      modalElement.querySelectorAll('form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+          stopReminderAlarm();
+        });
+      });
+
+      // Also stop if the reminder modal is closed programmatically.
+      modalElement.addEventListener('hide.bs.modal', function () {
+        stopReminderAlarm();
+      });
 
       reminderModal.show();
     }
