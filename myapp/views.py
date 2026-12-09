@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from .models import Task, TimeEntry, Course, LearningMaterial, Assignment
+from .models import Task, TimeEntry, Course, LearningMaterial, Assignment, JoinRequest
 from .forms import RegisterForm, TaskForm, MaterialForm, CourseForm, AssignmentForm
 
 from functools import wraps
@@ -53,7 +53,10 @@ def dashboard(request):
             sharing_count=Count('students', filter=Q(students__profile__share_progress=True), distinct=True),
             material_count=Count('materials', distinct=True),
             pending_count=Count('materials', filter=Q(materials__status='pending'), distinct=True),
+            request_count=Count('join_requests', filter=Q(join_requests__status='pending'), distinct=True),
         )
+        for c in courses:
+            c.ensure_join_code()    # gives older courses a code
         return render(request, 'myapp/professor_dashboard.html', {'courses': courses})
 
     sync_assignments(request.user)
@@ -206,6 +209,17 @@ def create_assignment(request, course_id):
     return render(request, 'myapp/form.html',
                   {'form': form, 'title': f'New To-Do for {course.code}'})
 
+@professor_only
+def edit_assignment(request, pk):
+    a = get_object_or_404(Assignment, pk=pk, course__professor=request.user)
+    form = AssignmentForm(request.POST or None, instance=a)
+    if request.method == 'POST' and form.is_valid():
+        a = form.save()
+        n = a.update_students_copies()
+        messages.success(request, f"'{a.title}' was updated. {n} student cop{'y' if n == 1 else 'ies'} refreshed.")
+        return redirect('course_assignments', course_id=a.course_id)
+    return render(request, 'myapp/form.html',
+                  {'form': form, 'title': f'Edit To-Do for {a.course.code}'})
 
 @professor_only
 def delete_assignment(request, pk):
@@ -318,16 +332,70 @@ def toggle_uploads(request, course_id):
 @student_only
 def browse_courses(request):
     courses = Course.objects.exclude(students=request.user).select_related('professor')
-    return render(request, 'myapp/browse_courses.html', {'courses': courses})
+    pending_ids = set(
+        JoinRequest.objects.filter(student=request.user, status='pending')
+        .values_list('course_id', flat=True)
+    )
+    return render(request, 'myapp/browse_courses.html',
+                  {'courses': courses, 'pending_ids': pending_ids})
 
 
 @student_only
+@require_POST
 def enroll(request, course_id):
-    if request.method == 'POST' and request.user.profile.role == 'student':
-        course = get_object_or_404(Course, pk=course_id)
-        course.students.add(request.user)
-        messages.success(request, f"You joined {course.code}.")
+    """Sends a join request. The professor has to approve it."""
+    course = get_object_or_404(Course, pk=course_id)
+    if course.students.filter(pk=request.user.pk).exists():
+        messages.info(request, f"You're already in {course.code}.")
+        return redirect('course_list')
+
+    jr, created = JoinRequest.objects.get_or_create(course=course, student=request.user)
+    if not created and jr.status != 'pending':      # asking again after a decline
+        jr.status = 'pending'
+        jr.save(update_fields=['status'])
+        created = True
+
+    if created:
+        messages.success(request, f"Request sent to {course.professor.username}. You'll be added once it's approved.")
+    else:
+        messages.info(request, "Your request is already waiting for approval.")
+    return redirect('browse_courses')
+
+
+@student_only
+@require_POST
+def join_by_code(request):
+    code = request.POST.get('code', '').strip().upper()
+    course = Course.objects.filter(join_code=code).first() if code else None
+    if not course:
+        messages.error(request, "That join code doesn't match any course. Check it and try again.")
+        return redirect('course_list')
+    course.students.add(request.user)
+    JoinRequest.objects.filter(course=course, student=request.user, status='pending').update(status='approved')
+    messages.success(request, f"You joined {course.code}.")
     return redirect('course_list')
+
+
+@professor_only
+def course_requests(request, course_id):
+    course = get_object_or_404(Course, pk=course_id, professor=request.user)
+    pending = course.join_requests.filter(status='pending').select_related('student')
+    return render(request, 'myapp/course_requests.html', {'course': course, 'requests': pending})
+
+
+@professor_only
+@require_POST
+def decide_request(request, pk):
+    jr = get_object_or_404(JoinRequest, pk=pk, course__professor=request.user)
+    if request.POST.get('decision') == 'approve':
+        jr.course.students.add(jr.student)
+        jr.status = 'approved'
+        messages.success(request, f"{jr.student.username} was added to {jr.course.code}.")
+    else:
+        jr.status = 'declined'
+        messages.success(request, f"Declined {jr.student.username}'s request.")
+    jr.save(update_fields=['status'])
+    return redirect('course_requests', course_id=jr.course_id)
 
 
 @professor_only

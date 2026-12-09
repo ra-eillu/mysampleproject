@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from datetime import datetime, time
+import secrets
 
 
 def format_hms(total_seconds):
@@ -30,11 +31,49 @@ class Course(models.Model):
     professor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='courses_taught')
     students = models.ManyToManyField(User, related_name='courses_enrolled', blank=True)
     allow_student_uploads = models.BooleanField(default=False)  # professor toggle
+    join_code = models.CharField(max_length=8, blank=True, db_index=True)
+        
 
+    @staticmethod
+    def _new_code():
+        alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'   # no 0/O/1/I, to avoid mix-ups
+        while True:
+            code = ''.join(secrets.choice(alphabet) for _ in range(6))
+            if not Course.objects.filter(join_code=code).exists():
+                return code
+
+    def ensure_join_code(self):
+        """Gives older courses a code the first time it's needed."""
+        if not self.join_code:
+            self.join_code = self._new_code()
+            self.save(update_fields=['join_code'])
+        return self.join_code
+
+    def save(self, *args, **kwargs):
+        if not self.join_code:
+            self.join_code = self._new_code()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} - {self.title}"
 
+
+class JoinRequest(models.Model):
+    """A student asking to join a course; the professor approves or declines."""
+    STATUS_CHOICES = [('pending', 'Pending'), ('approved', 'Approved'), ('declined', 'Declined')]
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='join_requests')
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='join_requests')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('course', 'student')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.student.username} -> {self.course.code} ({self.status})"
+    
 
 class Assignment(models.Model):
     """A to-do created by a professor and given to every student in a course."""
@@ -83,6 +122,15 @@ class Assignment(models.Model):
         for student in self.course.students.all():
             self.give_to(student)
 
+    def update_students_copies(self):
+        """Push the current details to every student's copy. Status and time records are kept."""
+        return self.student_tasks.update(
+            title=self.title,
+            description=self.description,
+            difficulty=self.difficulty,
+            due_date=self.due_date,
+            due_time=self.due_time,
+        )
 
     def __str__(self):
         return f"{self.course.code}: {self.title}"

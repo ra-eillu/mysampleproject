@@ -1,15 +1,31 @@
 {% extends 'myapp/base.html' %}
 {% block content %}
 <h3>Available Courses</h3>
+
+<form method="post" action="{% url 'join_by_code' %}" class="card card-body mb-3">{% csrf_token %}
+  <label for="code" class="form-label fw-semibold">Have a join code?</label>
+  <div class="d-flex gap-2">
+    <input id="code" name="code" class="form-control text-uppercase" maxlength="8"
+           placeholder="e.g. K7M2QX" autocomplete="off" required>
+    <button class="btn btn-success">Join</button>
+  </div>
+  <small class="text-muted">Your professor gives you this code. It adds you right away.</small>
+</form>
+
+<p class="text-muted">Or ask to join a course. Your professor has to approve the request.</p>
 <div class="list-group">
   {% for c in courses %}
   <div class="list-group-item d-flex justify-content-between align-items-center">
     <span>{{ c.code }} - {{ c.title }}
       <small class="text-muted d-block">Professor: {{ c.professor.username }}</small>
     </span>
-    <form method="post" action="{% url 'enroll' c.pk %}">{% csrf_token %}
-      <button class="btn btn-sm btn-success">Join</button>
-    </form>
+    {% if c.pk in pending_ids %}
+      <span class="badge bg-secondary">Request pending</span>
+    {% else %}
+      <form method="post" action="{% url 'enroll' c.pk %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-success">Request to join</button>
+      </form>
+    {% endif %}
   </div>
   {% empty %}<p class="text-muted">No more courses to join.</p>
   {% endfor %}

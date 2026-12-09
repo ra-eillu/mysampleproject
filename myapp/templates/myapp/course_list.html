@@ -3,6 +3,11 @@
 <h3>My Courses</h3>
 {% if user.profile.role == 'student' %}
   <a href="{% url 'browse_courses' %}" class="btn btn-primary btn-sm mb-3">+ Join a course</a>
+  <form method="post" action="{% url 'join_by_code' %}" class="d-flex gap-2 mb-3" style="max-width: 360px;">{% csrf_token %}
+    <input name="code" class="form-control form-control-sm text-uppercase" maxlength="8"
+           placeholder="Join code" autocomplete="off" required>
+    <button class="btn btn-sm btn-success">Join</button>
+  </form>
 {% endif %}
 <div class="list-group">
   {% for c in courses %}

@@ -26,4 +26,8 @@ urlpatterns = [
     path('profile-settings/', views.profile_settings, name='profile_settings'),
     path('material/<int:pk>/review/', views.review_material, name='review_material'),
     path('material/<int:pk>/delete/', views.delete_material, name='delete_material'),
+    path('courses/join/', views.join_by_code, name='join_by_code'),
+    path('course/<int:course_id>/requests/', views.course_requests, name='course_requests'),
+    path('request/<int:pk>/decide/', views.decide_request, name='decide_request'),
+    path('assignment/<int:pk>/edit/', views.edit_assignment, name='edit_assignment'),
 ]
