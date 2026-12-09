@@ -1,0 +1,26 @@
+{% extends 'myapp/base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>{{ course.code }}: Join Requests</h3>
+  <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+<p class="text-muted">Students can also join instantly with the code <code class="fs-6">{{ course.join_code }}</code>.</p>
+
+<table class="table bg-white">
+  <tr><th>Student</th><th>Requested</th><th></th></tr>
+  {% for r in requests %}
+  <tr>
+    <td>{{ r.student.username }}</td>
+    <td>{{ r.created_at|date:"M d, Y, g:i A" }}</td>
+    <td>
+      <form method="post" action="{% url 'decide_request' r.pk %}" class="d-inline">{% csrf_token %}
+        <button name="decision" value="approve" class="btn btn-sm btn-success">Approve</button>
+        <button name="decision" value="decline" class="btn btn-sm btn-outline-danger">Decline</button>
+      </form>
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="3" class="text-muted">No pending requests.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
