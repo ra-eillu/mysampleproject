@@ -7,7 +7,12 @@
 
     <ul class="list-group list-group-flush">
       {% for t in tasks %}
-      <li class="list-group-item {% if t.is_running %}border-start border-5 border-success bg-success-subtle{% elif t.status == 'ongoing' %}border-start border-5 border-warning{% endif %}">
+      <li class="list-group-item task-item
+    {% if t.is_running %}
+        is-running
+    {% elif t.status == 'ongoing' %}
+        is-paused
+    {% endif %}">
 
         <strong>{{ t.title }}</strong>
         <span class="badge bg-dark">{{ t.get_difficulty_display }}</span>
@@ -15,13 +20,14 @@
         <div class="mt-1">
           {% if t.status == 'done' %}
             <span class="badge bg-success">&#10004; Completed</span>
-          {% elif t.is_running %}
-            <span class="badge bg-success">
-              <span class="pulse-dot">&#9679;</span> Running
-            </span>
-          {% elif t.status == 'ongoing' %}
-            <span class="badge bg-warning text-dark">&#9208; Paused</span>
-          {% else %}
+        {% elif t.is_running %}
+           <span class="badge task-status-running">
+            <span class="pulse-dot">&#9679;</span> Running
+           </span>
+        {% elif t.status == 'ongoing' %}
+           <span class="badge task-status-paused">
+             &#9208; Paused
+           </span>
             <span class="badge bg-secondary">Not started</span>
           {% endif %}
 
@@ -55,7 +61,7 @@
         {% endif %}
 
         {% if t.is_running %}
-          <small class="d-block text-success fw-semibold">
+          <small class="d-block running-timer">
             Running now:
             <span class="live-timer" data-start="{{ t.running_since|date:'c' }}">00:00:00</span>
           </small>
